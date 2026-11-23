@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Perfume } from "../perfumes";
+import { createLiquidVolume, studioBackplate } from "./liquid-volume";
 
 type Profile = [radius: number, height: number][];
 type Spring = { value: number; velocity: number };
@@ -121,11 +122,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     uniforms: { tint: { value: backdropTint } },
     vertexShader: "varying vec2 point; void main() { point = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `varying vec2 point; uniform vec3 tint;
-      void main() {
-        float glow = exp(-length(point * vec2(1.25, .37)) * .77);
-        float strip = exp(-pow((point.x + 1.4) * 2.2, 2.));
-        gl_FragColor = vec4(vec3(.013, .017, .023) + glow * tint * .74 + strip * .08, 1.);
-      }`,
+      ${studioBackplate}
+      void main() { gl_FragColor = vec4(studioLight(point, tint), 1.); }`,
   }));
   backdrop.position.z = -3;
   backdrop.renderOrder = -1;
@@ -162,17 +160,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.add(bottle);
   components.add(lathe(bodyProfile, glass));
 
-  const liquid = new THREE.MeshPhysicalMaterial({ roughness: .18, clearcoat: .5, ior: 1.34 });
-  const liquidColor = (perfume: Perfume) => perfume.tone === "amber"
-    ? new THREE.Color(perfume.liquid).multiplyScalar(.4) : new THREE.Color("#8999a0");
-  liquid.color.copy(liquidColor(initial));
-  const fill = lathe([[0, .41], [.59, .41], [.7, .435], [.759, .51], [.769, .55],
-    [.769, 1.7], [.764, 1.718], [.745, 1.724], [0, 1.711]], liquid);
-  fill.onBeforeRender = (activeRenderer) => {
-    // The tint and meniscus are sampled through the shell's refraction pass.
-    liquid.colorWrite = liquid.depthWrite = activeRenderer.getRenderTarget() !== null;
-  };
-  components.add(fill);
+  const liquid = createLiquidVolume(initial, backdropTint, components.position.y);
+  components.add(liquid.mesh);
   components.add(lathe([[.764, .265], [.805, .285], [.829, .306], [.831, .326], [.814, .35], [.775, .365]], glass));
 
   const innerTube = new THREE.MeshStandardMaterial({ color: "#a8b2ae", metalness: .16, roughness: .3 });
@@ -203,7 +192,6 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   components.add(wrap);
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const tint = liquidColor(initial);
   const tintTarget = backdropTint.clone();
   let displayed = initial;
   const restingYaw = -.22;
@@ -235,13 +223,14 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       settle(yaw, orbit + pointerYaw, delta);
       settle(pitch, orbitPitch + pointerPitch, delta);
     }
-    liquid.color.lerp(tint, easing);
     backdropTint.lerp(tintTarget, easing);
     drift += delta;
     bottle.rotation.set(pitch.value, yaw.value, -.335 + (motion.matches || dragging ? 0 : Math.sin(drift * .78) * .016));
     bottle.position.y = motion.matches ? 0 : Math.sin(drift * 1.05) * .044;
+    liquid.update(bottle.quaternion, yaw.value, delta, motion.matches);
     const responding = dragging || Math.abs(yaw.velocity) > .035 || Math.abs(pitch.velocity) > .035;
     if (motion.matches || responding || now - lastRender >= 24) {
+      liquid.setView(camera);
       renderer.render(scene, camera);
       lastRender = now;
     }
@@ -260,6 +249,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
     camera.updateProjectionMatrix();
     bottle.rotation.set(pitch.value, yaw.value, -.335);
+    liquid.update(bottle.quaternion, yaw.value, 0, true);
+    liquid.setView(camera);
     renderer.render(scene, camera);
     start();
   }
@@ -268,6 +259,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const visibility = new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
     previous = performance.now();
+    if (active) liquid.update(bottle.quaternion, yaw.value, 0, true);
     start();
   });
   visibility.observe(host);
@@ -316,7 +308,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     setPerfume(perfume: Perfume) {
       if (displayed.id === perfume.id) return;
       displayed = perfume;
-      tint.copy(liquidColor(perfume));
+      liquid.setPerfume(perfume);
       tintTarget.set(perfume.tone === "amber" ? "#7d523e" : "#55758f");
       label.draw(perfume);
       if (!motion.matches && !dragging) {

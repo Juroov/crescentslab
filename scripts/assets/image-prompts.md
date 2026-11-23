@@ -1,0 +1,27 @@
+# ImageGen prompts
+
+The bottle and ingredients were generated with transparent backgrounds using the built-in ImageGen tool. The supplied product image was used as the reference for the bottle. The About image was generated with an opaque background.
+
+## Silver bottle
+
+Use case: product-mockup. Make a high resolution photorealistic transparent cutout of ONE perfume bottle for the Crescents Lab website. The attached image is the product-design reference: copy the LARGE CLEAR SILVER-CAPPED CRESCENTS LAB bottle on the left. The smaller blue Ex Nihilo bottle is a comparator in the reference and must be entirely omitted, along with the background, text banners, charts, fruit and logos outside the product. Preserve actual proportions closely: the ratio of full bottle height to body width is about 2.27; smooth cylindrical BRUSHED SILVER metal cap about 44% as wide as glass body and 24% of full height, slim clear neck under cap, rounded dome shoulders, near vertical glass walls and genuinely thick, refractive clear glass foot. Clear/colorless liquid, visible faint narrow atomizer tube through the upper clear glass. Wide white paper label cut exactly to the body's front width, about 30% of total bottle height, positioned like reference with substantial clear glass below it. IMPORTANT the label must be COMPLETELY BLANK matte ivory white, since accurate brand typography will be composited programmatically afterward. Plain unobstructed label, no text, no marks. Stand upright, isolated, centered with modest transparent margins, exact straight-on orthographic product photograph, minimal top visibility. Carefully controlled studio stripboxes and subtle sculpted rim reflections, realistic clear glass edges, moderately bright silver cap with a tactile satin finish. No scene, pedestal, floor, cast shadow, ground plane, or backdrop. True transparency outside the silhouette. The glass itself should read well over charcoal with nuanced dark transmitted areas plus crisp silver and white specular highlights. Luxury editorial packshot for a dark website.
+
+## Mandarin
+
+Use case: product-mockup, a single isolated botanical ingredient cutout for the foreground of a luxury perfume website. Photoreal studio macro photograph of ONE small contoured ripe mandarin (slightly flattened at its poles), with a very short stem and two slim curved dark olive green leaves attached. Entire fruit and both leaves visible with 8% margin. Dark burnt-orange skin with remarkably fine pores and subtle color variation, no oversaturation, natural skin imperfections, warm side softbox and thin soft rim, deep shadows above and below that read well on charcoal. No fruit slices, water, text, props, ground or cast shadow. True transparent background.
+
+## Raw amber
+
+Use case: product-mockup, a single isolated natural ingredient cutout for the foreground of a luxury perfume website. Photoreal studio macro photo of ONE irregular raw amber resin nugget, dark honey through deep cognac, authentic lightly frosted fractures, organic ridges, rounded chipped edges with glossy light catching along the edges, subtle semitransparency with imperfections and internal fissures. It should look like natural antique tree resin, no polished gem facets. One object, fully visible with 8% margin, dark warm editorial studio lighting with a narrow backlit gold rim. No floor, cast shadow, props, sparkle effects or text. True transparent background.
+
+## Atelier
+
+Photorealistic editorial photograph for a small-batch eau de parfum brand website About section. Close-up still life inside a quiet independent perfumer's atelier: dark worn walnut workbench, one small open clear glass sample vial and a glass pipette with a single golden drop, a few real paper scent blotters fanned irregularly, blurred unbranded amber glass lab bottles behind. Composition horizontal 4:3, main detail at middle right, sparse negative space. Low afternoon window light from upper left, smoky shadows, warm sepia-to-charcoal palette with true-to-life clear glass refractions, 50mm film grain, quiet luxury. A little imperfect and tactile. No people, no text, no lab coat, no flowers, no perfume packaging, no words or graphics, no elaborate backdrop.
+
+## Mandarin half
+
+Photoreal macro luxury perfume campaign cutout, one freshly cut small mandarin half with visible radial translucent orange segments and one natural olive-green botanical leaf tucked behind it, oriented obliquely 25 degrees so the cut face is clearly seen in depth. Make it tactile and real, luminous juicy pulp, fine pores, dramatic soft cool silvery sidelight and warm orange interior, elegant studio presentation. Object fills frame with room at edges. Transparent background outside the subject, no backdrop, no ground shadow, no words, no props or additional objects. For Crescents Lab perfume website as small floating foreground ingredient.
+
+## Vanilla blossom and pods
+
+Photoreal macro luxury fragrance campaign cutout, three real cured vanilla beans split slightly, curved and lightly intertwined with a single small pale cream vanilla orchid blossom at their intersection. Deep natural brown pods with realistic wrinkled texture, rich ivory petals with a soft warm yellow throat, dramatic warm studio sidelighting and dimensional highlights. Diagonal floating arrangement with breathing room, visually compact, no backdrop or cast ground shadow, genuine transparent background outside the object, no words or graphics. For Crescents Lab perfume website as a small floating foreground ingredient.

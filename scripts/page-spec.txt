@@ -1,0 +1,1088 @@
+# Recreate this site as a single HTML file: Crescents Lab
+
+You are an expert creative front-end developer. Produce a **single self-contained `index.html`**
+that reproduces the project below **exactly** — same layout, visuals, motion, and interaction.
+Pure HTML/CSS/JS in one file: no build step, no framework, no bundler. Use CDN `<script>` tags for
+the libraries actually used (GSAP, Google `<model-viewer>` web component). Hardcode every value
+given here as a fixed constant. The CSS below can live in one `<style>` block in `<head>`; the
+script in one `<script>` block before `</body>`.
+
+## What it is
+
+A full-viewport (no-scroll) hero landing page for **Crescents Lab**, a small-batch eau de parfum
+house founded in 2024 (tagline: "Create scents with love"). A dark radial gradient background
+(gunmetal for the default "Lavender Citrus" scent, warm amber for the "Amber Vanilla" scent) fills
+the screen. A large 3D perfume bottle (round-shouldered clear glass, gunmetal cap, plain white label)
+floats in the center, rendered with Google's `<model-viewer>`, and **turns toward the cursor in real
+time**. Around it, dozens of small 3D ingredient models (mandarin / amber) float and drift with
+parallax, and are **repelled by the pointer** like a force field. Tiny four-point sparkles (the
+brand's star) rise slowly from the bottom like mist. A glassmorphism header sits on top; a left
+column has a giant serif headline + CTA + "Est. 2024" badge; a right column has a two-card scent
+carousel and the second half of the headline. Clicking a scent card triggers a choreographed
+transition: the background color morphs, the bottle spins 720° with a motion blur and swaps its
+label texture and liquid tint at the peak, and all the ingredient models implode toward center, swap
+their model (mandarin ↔ amber), then drift back out to new random positions.
+
+Palette: noir / gunmetal / amber gradients, ivory text, signature champagne accent `#E4D9BE`, brass
+details `#A5894F`. Mood: minimalist, apothecary, quietly luxe, intimate. Nothing loud.
+
+The headline is the brand tagline split across the two columns: left reads **"Create scents"**,
+right reads **"with love."**
+
+## Page shell & libraries
+
+In `<head>`:
+
+```html
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crescents Lab | Create scents with love</title>
+<meta name="description" content="Small-batch eau de parfum from Crescents Lab. Clean notes, honest prices, made with love.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500;600&family=Courier+Prime&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+```
+
+Fonts (hand-picked, do not substitute): body uses `'Jost'` weight 300, headings and wordmark use
+`'Bodoni Moda'` (sharp, high-contrast serif that echoes the logo), small product facts use
+`'Courier Prime'` (the typewriter face from the bottle labels). The page does **not** scroll —
+`body { overflow: hidden; height: 100vh; }`.
+
+### Global CSS (`:root` variables + reset + body)
+
+```css
+:root {
+    --bg-color: #0c0d0e;
+    --text-color: #ece9e6;
+    --muted-color: rgba(236, 233, 230, 0.72);
+    --glass-bg: rgba(236, 233, 230, 0.06);
+    --glass-border: rgba(236, 233, 230, 0.14);
+    --accent: #e4d9be;      /* champagne */
+    --accent-ink: #141312;  /* text on champagne */
+    --brass: #a5894f;
+    --font-main: 'Jost', sans-serif;
+    --font-heading: 'Bodoni Moda', serif;
+    --font-label: 'Courier Prime', monospace;
+
+    /* Dynamic Background Variables (default: Lavender Citrus, gunmetal) */
+    --bg-inner: #3f4851;
+    --bg-mid: #1e2327;
+    --bg-outer: #0c0d0e;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: radial-gradient(circle at center, var(--bg-inner) 0%, var(--bg-mid) 50%, var(--bg-outer) 100%);
+    color: var(--text-color);
+    font-family: var(--font-main);
+    font-weight: 300;
+    overflow: hidden;
+    height: 100vh;
+    transition: background 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.amber-theme {
+    --bg-inner: #7a5c2e;
+    --bg-mid: #3a2a15;
+    --bg-outer: #120d07;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+```
+
+## Layout & sections (in order)
+
+The body, in order: `#sparkles-container`, `.header`, `main.hero` (containing all the floating models
+and text), and a hidden preload block.
+
+### 1. Sparkles container
+
+```html
+<div id="sparkles-container"></div>
+```
+
+```css
+#sparkles-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.sparkle-img {
+    position: absolute;
+    pointer-events: none;
+}
+
+@keyframes riseSparkle {
+    0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-110vh) translateX(30px) rotate(90deg); opacity: 0; }
+}
+```
+
+### 2. Header (glass nav)
+
+```html
+<header class="header">
+    <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z" fill="currentColor" />
+            <path d="M33 7l1.7 4.3 4.3 1.7-4.3 1.7L33 19l-1.7-4.3L27 13l4.3-1.7z" fill="currentColor" />
+        </svg>
+        <span>Crescents Lab</span>
+    </div>
+    <nav class="nav glass" aria-label="Main">
+        <a href="#" class="nav-item active">Home</a>
+        <a href="#" class="nav-item">Scents</a>
+        <a href="#" class="nav-item">Notes</a>
+        <a href="#" class="nav-item">Our lab</a>
+        <a href="#" class="nav-item">Reviews</a>
+    </nav>
+    <button class="contact-btn">Contact us</button>
+</header>
+```
+
+```css
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2rem 4%;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 100;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.3rem;
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+}
+
+.nav {
+    display: flex;
+    gap: 0.5rem;
+    background: var(--glass-bg);
+    padding: 0.4rem;
+    border-radius: 100px;
+    border: 1px solid var(--glass-border);
+}
+
+.nav.glass {
+    position: relative;
+    background: rgba(236, 233, 230, 0.08);
+    border: 1px solid rgba(236, 233, 230, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(236, 233, 230, 0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+.nav-item {
+    font-family: var(--font-main);
+    color: var(--muted-color);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 400;
+    padding: 0.5rem 1.2rem;
+    border-radius: 100px;
+    transition: all 0.3s ease;
+}
+
+.nav-item:hover,
+.nav-item.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.contact-btn {
+    background: rgba(0, 0, 0, 0.5);
+    color: var(--text-color);
+    border: none;
+    padding: 0.9rem 2rem;
+    border-radius: 100px;
+    font-family: var(--font-main);
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.contact-btn:hover {
+    background: rgba(0, 0, 0, 0.7);
+    transform: translateY(-2px);
+}
+```
+
+### 3. Hero (`main.hero` → `.hero-content`)
+
+The hero is a flex row spanning the viewport. Inside `.hero-content` (which is `position: relative`,
+full height) live, in this DOM order: the crescents container, the left column, the background
+ingredients container, the center product, the foreground ingredients container, and the right column.
+
+```css
+.hero {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4%;
+    padding-top: 5rem;
+}
+
+.hero-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+/* Typography */
+.main-title,
+.side-title {
+    font-family: var(--font-heading);
+    font-size: clamp(4.5rem, 9vw, 10.5rem);
+    line-height: 0.9;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--text-color);
+    letter-spacing: -0.02em;
+}
+```
+
+#### 3a. Floating brass crescents (far background)
+
+These replace the original's 3D leaves: lightweight inline SVG crescents in brass, no model needed.
+They keep the `.leaf` class so the float loop below drives them.
+
+```html
+<div class="leaves-container">
+    <svg class="leaf l1" viewBox="0 0 40 40" aria-hidden="true"><path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z" fill="currentColor"/></svg>
+    <svg class="leaf l2" viewBox="0 0 40 40" aria-hidden="true"><path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z" fill="currentColor"/></svg>
+    <svg class="leaf l3" viewBox="0 0 40 40" aria-hidden="true"><path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z" fill="currentColor"/></svg>
+    <svg class="leaf l4" viewBox="0 0 40 40" aria-hidden="true"><path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z" fill="currentColor"/></svg>
+</div>
+```
+
+```css
+.leaves-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    transition: transform 0.1s ease-out;
+}
+
+.leaf {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    color: var(--brass);
+    pointer-events: none;
+    z-index: -1;
+    filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.25));
+}
+
+.l1 { top: 10%; left: 15%; opacity: 0.6; }
+.l2 { top: 40%; left: 80%; width: 140px; height: 140px; opacity: 0.25; }
+.l3 { top: 70%; left: 75%; width: 80px; height: 80px; opacity: 0.5; }
+.l4 { top: 85%; left: 20%; width: 120px; height: 120px; opacity: 0.2; }
+```
+
+#### 3b. Left column
+
+```html
+<div class="hero-left">
+    <h1 class="main-title">
+        Create<br>
+        scents
+    </h1>
+    <p class="description">
+        Small-batch eau de parfum, blended with the care of a lab <br>
+        and the warmth of a gift. Clean notes, honest prices, <br>
+        nothing loud.
+    </p>
+    <div class="cta-group">
+        <button class="primary-btn">
+            Shop now
+            <span class="plus-icon">+</span>
+        </button>
+    </div>
+    <div class="award-badge">
+        <div class="award-icon">
+            <svg width="24" height="24" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M20 2l3.6 14.4L38 20l-14.4 3.6L20 38l-3.6-14.4L2 20l14.4-3.6z" fill="currentColor" />
+            </svg>
+        </div>
+        <div class="award-text">
+            <span class="award-title">Est. 2024</span>
+            <span class="award-subtitle">Small-batch eau de parfum</span>
+        </div>
+    </div>
+</div>
+```
+
+```css
+.hero-left {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 6rem 0;
+    gap: 2rem;
+    z-index: 100;
+}
+
+.description {
+    color: var(--muted-color);
+    font-size: 1.1rem;
+    line-height: 1.7;
+    max-width: 420px;
+}
+
+.primary-btn {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background: rgba(0, 0, 0, 0.5);
+    color: var(--text-color);
+    border: none;
+    padding: 0.4rem 0.4rem 0.4rem 1.5rem;
+    border-radius: 100px;
+    font-family: var(--font-main);
+    font-weight: 500;
+    font-size: 1rem;
+    cursor: pointer;
+    width: fit-content;
+    transition: all 0.3s ease;
+}
+
+.primary-btn:hover {
+    background: rgba(0, 0, 0, 0.7);
+    transform: translateY(-3px);
+}
+
+.plus-icon {
+    background: var(--accent);
+    color: var(--accent-ink);
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1;
+    padding-bottom: 2px;
+}
+
+.award-badge {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: auto;
+}
+
+.award-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+}
+
+.award-text { display: flex; flex-direction: column; }
+.award-title { font-family: var(--font-label); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--muted-color); }
+.award-subtitle { font-size: 0.9rem; font-weight: 400; }
+```
+
+#### 3c. Background ingredients (behind the bottle)
+
+```html
+<div class="berries-container-bg">
+    <model-viewer class="berry b7" src="MANDARIN_GLB" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-20deg 110deg 105%"></model-viewer>
+    <model-viewer class="berry b8" src="MANDARIN_GLB" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="160deg 45deg 105%"></model-viewer>
+    <model-viewer class="berry b9" src="MANDARIN_GLB" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 20deg 105%"></model-viewer>
+</div>
+```
+
+(The class name `berry` is kept so the interaction code works unchanged; the models are ingredients.)
+
+#### 3d. Center product (the 3D bottle)
+
+```html
+<div class="hero-center">
+    <model-viewer id="product-model" src="BOTTLE_GLB" alt="Crescents Lab eau de parfum bottle, 50ml"
+        disable-zoom shadow-intensity="0" environment-image="neutral" exposure="1.3"
+        interaction-prompt="none" camera-orbit="0deg 90deg 340%" field-of-view="30deg"
+        class="main-product-3d">
+    </model-viewer>
+</div>
+```
+
+```css
+.hero-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    opacity: 0;
+    animation: fadeIn 1.5s ease-out 0.3s forwards, float 6s ease-in-out infinite;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(165, 137, 79, 0.12) 0%, transparent 70%);
+}
+
+@keyframes fadeIn { to { opacity: 1; } }
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+}
+
+.main-product-3d {
+    width: 80vw;
+    height: 80vh;
+    outline: none;
+    --progress-bar-color: transparent;
+    --poster-color: transparent;
+    z-index: 1;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+```
+
+#### 3e. Foreground ingredients (above text and bottle)
+
+```html
+<div class="berries-container">
+    <model-viewer class="berry b1" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="45deg 120deg 105%"></model-viewer>
+    <model-viewer class="berry b2" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="-120deg 45deg 105%"></model-viewer>
+    <model-viewer class="berry b3" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="200deg 90deg 105%"></model-viewer>
+    <model-viewer class="berry b4" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="10deg 20deg 105%"></model-viewer>
+    <model-viewer class="berry b5" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="-45deg 160deg 105%"></model-viewer>
+    <model-viewer class="berry b6" src="MANDARIN_GLB" environment-image="neutral" exposure="1.2" interaction-prompt="none" camera-orbit="80deg 75deg 105%"></model-viewer>
+</div>
+```
+
+```css
+.berries-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 110;
+    transition: transform 0.1s ease-out;
+}
+
+.berries-container-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform 0.1s ease-out;
+}
+
+.berry {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    outline: none;
+    --progress-bar-color: transparent;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.b1 { top: 25%; left: 30%; width: 220px; height: 220px; }
+.b2 { top: 60%; left: 42%; width: 100px; height: 100px; }
+.b3 { top: 30%; left: 62%; width: 250px; height: 250px; }
+.b4 { top: 15%; left: 48%; width: 140px; height: 140px; }
+.b5 { top: 75%; left: 20%; width: 120px; height: 120px; }
+.b6 { top: 45%; left: 75%; width: 180px; height: 180px; }
+.b7 { top: 15%; left: 40%; width: 80px; height: 80px; opacity: 0.7; }
+.b8 { top: 50%; left: 55%; width: 70px; height: 70px; opacity: 0.6; }
+.b9 { top: 80%; left: 35%; width: 75px; height: 75px; opacity: 0.7; }
+```
+
+#### 3f. Right column (scent carousel + side title)
+
+Cards are real `<button>` elements so they work with the keyboard.
+
+```html
+<div class="hero-right">
+    <div class="product-carousel">
+        <div class="carousel-cards">
+            <button type="button" class="card active" data-flavor="citrus" aria-pressed="true">
+                <img src="SCENT_1_PNG" alt="Lavender Citrus eau de parfum">
+                <div class="card-info">
+                    <span>Lavender Citrus</span>
+                    <span>50ml</span>
+                </div>
+            </button>
+            <button type="button" class="card" data-flavor="amber" aria-pressed="false">
+                <img src="SCENT_2_PNG" alt="Amber Vanilla eau de parfum">
+                <div class="card-info">
+                    <span>Amber Vanilla</span>
+                    <span>50ml</span>
+                </div>
+            </button>
+        </div>
+        <div class="carousel-nav">
+            <button class="nav-arrow" type="button" aria-label="Previous scent">←</button>
+            <button class="nav-arrow" type="button" aria-label="Next scent">→</button>
+        </div>
+    </div>
+    <h2 class="side-title">
+        with<br>
+        love.
+    </h2>
+</div>
+```
+
+```css
+.hero-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    text-align: right;
+    height: 100%;
+    padding: 6rem 0;
+    z-index: 100;
+    width: 450px;
+    pointer-events: none;
+}
+
+.product-carousel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    align-items: flex-end;
+    pointer-events: auto;
+}
+
+.carousel-cards { display: flex; gap: 1rem; }
+
+.card {
+    font: inherit;
+    color: inherit;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    padding: 1rem;
+    padding-top: 4.5rem;
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    width: 135px;
+    position: relative;
+    backdrop-filter: blur(10px);
+    text-align: center;
+}
+
+.card:hover {
+    background: rgba(236, 233, 230, 0.12);
+    border-color: rgba(236, 233, 230, 0.4);
+}
+
+.card.active {
+    border-color: var(--accent);
+    background: var(--glass-bg);
+}
+
+.card img {
+    width: 110px;
+    height: auto;
+    margin-top: -7rem;
+    filter: drop-shadow(0 20px 35px rgba(0, 0, 0, 0.5));
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    display: block;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.card:hover img {
+    transform: translateY(-24px) rotate(-8deg) scale(1.1) !important;
+}
+
+.card-info {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    width: 100%;
+    word-wrap: break-word;
+}
+
+.card-info span:first-child { font-weight: 500; }
+.card-info span:last-child { font-family: var(--font-label); color: var(--muted-color); }
+
+.carousel-nav { display: flex; gap: 1rem; }
+
+.nav-arrow {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-color);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+}
+
+.nav-arrow:hover { background: rgba(236, 233, 230, 0.12); }
+
+.side-title { align-self: flex-end; text-align: right; }
+```
+
+### 4. Hidden preload block
+
+After `</main>`, include a hidden preload block so the ingredient models are cached before a scent
+switch:
+
+```html
+<div style="display: none;">
+    <!-- Preload ingredient models to avoid lag during switch -->
+    <model-viewer src="AMBER_GLB"></model-viewer>
+    <model-viewer src="MANDARIN_GLB"></model-viewer>
+</div>
+```
+
+### Responsive
+
+The experience is desktop-first. Below 1200px the bottle grows and the titles shrink; below 800px the
+glass nav and the side title hide so the bottle, left title and CTA remain.
+
+```css
+@media (max-width: 1200px) {
+    .main-product-3d { width: 100vw; height: 60vh; top: 40%; }
+    .main-title, .side-title { font-size: 4.5rem; }
+}
+
+@media (max-width: 800px) {
+    .nav, .side-title, .award-badge { display: none; }
+    .hero-right { width: auto; }
+    .card { width: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-center { animation: fadeIn 1.5s ease-out 0.3s forwards; }
+}
+```
+
+## The interactions / animation logic
+
+This is the entire `<script>` block, placed before `</body>`. Reproduce it exactly. It is the same
+logic as the original, adapted to the bottle (label texture + liquid tint swap instead of a can
+texture swap) and to scents instead of flavors. Pointer repulsion, parallax, floating motion, the
+spin, and the implode/explode sequence are unchanged.
+
+```js
+const modelViewer = document.querySelector('#product-model');
+const berriesFG = document.querySelector('.berries-container');
+const berriesBG = document.querySelector('.berries-container-bg');
+const leavesBG = document.querySelector('.leaves-container');
+const allBerries = document.querySelectorAll('.berry');
+const cards = document.querySelectorAll('.card');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORBIT_RADIUS = '340%';
+let isSwitching = false;
+let switchSpin = 0;
+let labelTex = {};
+
+const SCENTS = {
+    citrus: { ingredient: 'MANDARIN_GLB', liquid: [0.93, 0.9, 0.78, 1] },
+    amber:  { ingredient: 'AMBER_GLB',    liquid: [0.77, 0.54, 0.24, 1] }
+};
+
+// Apply label texture + liquid tint. The bottle GLB must expose materials named "label" and "liquid".
+function applyScent(key) {
+    const model = modelViewer.model;
+    if (!model) return;
+    const label = model.materials.find(m => m.name === 'label');
+    const liquid = model.materials.find(m => m.name === 'liquid');
+    if (label && labelTex[key] && label.pbrMetallicRoughness.baseColorTexture) {
+        label.pbrMetallicRoughness.baseColorTexture.setTexture(labelTex[key]);
+    }
+    if (liquid) liquid.pbrMetallicRoughness.setBaseColorFactor(SCENTS[key].liquid);
+}
+
+// Preload textures & warm up shaders
+modelViewer.addEventListener('load', async () => {
+    try {
+        labelTex.citrus = await modelViewer.createTexture('LABEL_1_JPG');
+        labelTex.amber = await modelViewer.createTexture('LABEL_2_JPG');
+
+        // Shader warm-up: briefly apply amber, then back to citrus
+        applyScent('amber');
+        await new Promise(r => requestAnimationFrame(r));
+        applyScent('citrus');
+    } catch (e) { console.error("Texture preload failed", e); }
+});
+
+cards.forEach(card => {
+    card.addEventListener('click', () => {
+        if (isSwitching || card.classList.contains('active')) return;
+        cards.forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
+        card.classList.add('active');
+        card.setAttribute('aria-pressed', 'true');
+        switchScent(card.dataset.flavor);
+    });
+});
+
+// Carousel arrows step to the previous / next scent
+const arrows = document.querySelectorAll('.nav-arrow');
+function stepCard(dir) {
+    const i = [...cards].findIndex(c => c.classList.contains('active'));
+    cards[(i + dir + cards.length) % cards.length].click();
+}
+arrows[0].addEventListener('click', () => stepCard(-1));
+arrows[1].addEventListener('click', () => stepCard(1));
+
+async function switchScent(scent) {
+    if (isSwitching) return;
+    isSwitching = true;
+    const body = document.body;
+    const berries = document.querySelectorAll('.berry');
+    const heroCenter = document.querySelector('.hero-center');
+
+    // 1. Background Animation
+    const targetColors = scent === 'amber' ?
+        { inner: '#7a5c2e', mid: '#3a2a15', outer: '#120d07' } :
+        { inner: '#3f4851', mid: '#1e2327', outer: '#0c0d0e' };
+
+    gsap.to(body, {
+        '--bg-inner': targetColors.inner,
+        '--bg-mid': targetColors.mid,
+        '--bg-outer': targetColors.outer,
+        duration: 1.5,
+        ease: 'power2.inOut'
+    });
+
+    // 2. Bottle Spin Animation (360 spin + blur, then settle at 720 with back ease)
+    const spinObj = { val: 0, blur: 0 };
+    gsap.to(spinObj, {
+        val: 360,
+        blur: 15,
+        duration: 0.6,
+        ease: "power2.in",
+        onUpdate: () => {
+            switchSpin = spinObj.val;
+            modelViewer.style.filter = `blur(${spinObj.blur}px)`;
+        },
+        onComplete: async () => {
+            // SWAP at peak
+            if (scent === 'amber') body.classList.add('amber-theme');
+            else body.classList.remove('amber-theme');
+            applyScent(scent);
+
+            gsap.to(spinObj, {
+                val: 720,
+                blur: 0,
+                duration: 1.5,
+                ease: "back.out(0.7)",
+                onUpdate: () => {
+                    switchSpin = spinObj.val;
+                    modelViewer.style.filter = `blur(${spinObj.blur}px)`;
+                },
+                onComplete: () => {
+                    switchSpin = 0;
+                    modelViewer.style.filter = 'none';
+                }
+            });
+        }
+    });
+
+    // 3. Ingredients "Hide & Reveal" with Dynamic Positioning
+    let completedBerries = 0;
+    berries.forEach((berry, i) => {
+        const bW = berry.offsetWidth / 2;
+        const bH = berry.offsetHeight / 2;
+        const centerX = (window.innerWidth / 2 - berry.offsetLeft - bW);
+        const centerY = (window.innerHeight / 2 - berry.offsetTop - bH);
+
+        const startAngle = parseFloat(berry.dataset.angle) || 0;
+        const currentBaseX = parseFloat(berry.dataset.baseX) || 0;
+        const currentBaseY = parseFloat(berry.dataset.baseY) || 0;
+
+        // New random target position
+        const nextBaseX = (Math.random() - 0.5) * 200;
+        const nextBaseY = (Math.random() - 0.5) * 200;
+
+        gsap.set(berry, {
+            rotation: startAngle,
+            x: currentBaseX,
+            y: currentBaseY
+        });
+
+        const berryTl = gsap.timeline();
+
+        berryTl.to(berry, {
+            x: centerX,
+            y: centerY,
+            rotation: startAngle + 45,
+            scale: 0.1,
+            opacity: 0,
+            duration: 0.5,
+            ease: "power2.in",
+            onComplete: () => {
+                berry.src = SCENTS[scent].ingredient;
+                heroCenter.style.zIndex = 50;
+            }
+        })
+        .to(berry, {
+            duration: 0.3
+        })
+        .to(berry, {
+            onStart: () => {
+                heroCenter.style.zIndex = 1;
+            },
+            x: nextBaseX,
+            y: nextBaseY,
+            rotation: startAngle + 90,
+            scale: 1,
+            opacity: 1,
+            duration: 0.9,
+            ease: "back.out(1.5)",
+            onComplete: () => {
+                berry.dataset.angle = startAngle + 90;
+                berry.dataset.baseX = nextBaseX;
+                berry.dataset.baseY = nextBaseY;
+                berry.dataset.rx = 0;
+                berry.dataset.ry = 0;
+
+                completedBerries++;
+                if (completedBerries === berries.length) {
+                    isSwitching = false;
+                }
+            }
+        });
+    });
+}
+
+
+// Track ingredient states for smoothing
+allBerries.forEach(b => {
+    b.dataset.rx = 0; b.dataset.ry = 0; b.dataset.angle = Math.random() * 360;
+    b.dataset.baseX = 0; b.dataset.baseY = 0;
+    b.dataset.targetRx = 0; b.dataset.targetRy = 0;
+});
+
+let mouse = { x: 0, y: 0, px: 0, py: 0 };
+let currentMouse = { x: 0, y: 0 };
+
+window.addEventListener('mousemove', (e) => {
+    mouse.x = (e.clientX / window.innerWidth) - 0.5;
+    mouse.y = (e.clientY / window.innerHeight) - 0.5;
+    mouse.px = e.clientX;
+    mouse.py = e.clientY;
+});
+
+function animate() {
+    const time = Date.now() * 0.001;
+    const motion = reduceMotion ? 0 : 1;
+
+    // Smoothly interpolate current mouse to target mouse
+    currentMouse.x += (mouse.x - currentMouse.x) * 0.05;
+    currentMouse.y += (mouse.y - currentMouse.y) * 0.05;
+
+    // Turn the bottle toward the cursor + add switch spin
+    modelViewer.cameraOrbit = `${(currentMouse.x * 40 * motion) + switchSpin}deg ${90 + (currentMouse.y * 20 * motion)}deg ${ORBIT_RADIUS}`;
+
+    // Update parallax containers - Always
+    berriesFG.style.transform = `translate(${currentMouse.x * 60 * motion}px, ${currentMouse.y * 60 * motion}px)`;
+    berriesBG.style.transform = `translate(${currentMouse.x * -30 * motion}px, ${currentMouse.y * -30 * motion}px)`;
+    leavesBG.style.transform = `translate(${currentMouse.x * -15 * motion}px, ${currentMouse.y * -15 * motion}px)`;
+
+    // Update each ingredient with its own smoothing and float - ONLY IF NOT SWITCHING
+    if (!isSwitching) {
+        allBerries.forEach((berry, i) => {
+            const berryRect = berry.getBoundingClientRect();
+            const berryX = berryRect.left + berryRect.width / 2;
+            const berryY = berryRect.top + berryRect.height / 2;
+
+            const diffX = mouse.px - berryX;
+            const diffY = mouse.py - berryY;
+            const distance = Math.sqrt(diffX * diffX + diffY * diffY);
+
+            let targetRx = 0, targetRy = 0, speedMult = 1;
+
+            if (distance < 400 && !reduceMotion) {
+                const force = (400 - distance) / 400;
+                targetRx = (diffX / distance) * force * -80;
+                targetRy = (diffY / distance) * force * -80;
+                speedMult = 1 + force * 5;
+            }
+
+            // Lerp repulsion values
+            let rx = parseFloat(berry.dataset.rx) || 0;
+            let ry = parseFloat(berry.dataset.ry) || 0;
+            let angle = parseFloat(berry.dataset.angle) || 0;
+            let baseX = parseFloat(berry.dataset.baseX) || 0;
+            let baseY = parseFloat(berry.dataset.baseY) || 0;
+
+            rx += (targetRx - rx) * 0.1;
+            ry += (targetRy - ry) * 0.1;
+            angle += 0.2 * speedMult * motion;
+
+            berry.dataset.rx = rx;
+            berry.dataset.ry = ry;
+            berry.dataset.angle = angle;
+
+            // Floating effect
+            const dur = [5, 7, 6, 8, 5.5, 6.5, 9, 11, 10][i % 9];
+            const phase = (time + i * 0.7) * (Math.PI * 2 / dur);
+            const floatY = Math.sin(phase) * 15 * motion;
+            const floatAngle = Math.cos(phase) * 6 * motion;
+
+            berry.style.transform = `translate(calc(${rx + baseX}px), calc(${ry + baseY}px + ${floatY}px)) rotate(calc(${angle}deg + ${floatAngle}deg))`;
+        });
+    }
+
+    // Update crescents with float - ALWAYS
+    document.querySelectorAll('.leaf').forEach((leaf, i) => {
+        const dur = 10 + i * 2;
+        const phase = (time + i * 1.2) * (Math.PI * 2 / dur);
+        const floatY = Math.sin(phase) * 20 * motion;
+        const floatX = Math.cos(phase * 0.5) * 15 * motion;
+        const floatAngle = Math.sin(phase * 0.3) * 15 * motion;
+        leaf.style.transform = `translate(${floatX}px, ${floatY}px) rotate(${floatAngle}deg)`;
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+// Sparkle generator: the brand's four-point star, drawn inline (no asset needed)
+const sparklesContainer = document.getElementById('sparkles-container');
+const SPARKLE_SRC = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 0l3.6 16.4L40 20l-16.4 3.6L20 40l-3.6-16.4L0 20l16.4-3.6z" fill="#ece9e6"/></svg>'
+);
+function createSparkle() {
+    if (!sparklesContainer) return;
+    const sparkle = document.createElement('img');
+    sparkle.src = SPARKLE_SRC;
+    sparkle.alt = '';
+    sparkle.className = 'sparkle-img';
+    const size = Math.random() * 14 + 8 + 'px';
+    sparkle.style.width = size;
+    sparkle.style.height = 'auto';
+    sparkle.style.left = Math.random() * 100 + '%';
+    sparkle.style.bottom = '-50px';
+    sparkle.style.opacity = Math.random() * 0.35 + 0.15;
+
+    const duration = Math.random() * 8 + 6;
+    sparkle.style.animation = `riseSparkle ${duration}s linear forwards`;
+
+    sparklesContainer.appendChild(sparkle);
+    setTimeout(() => sparkle.remove(), duration * 1000);
+}
+if (!reduceMotion) setInterval(createSparkle, 700);
+```
+
+## The loader / reveal
+
+There is no separate loader screen. The reveal is the entrance of the 3D bottle: `.hero-center`
+starts at `opacity: 0` and runs `animation: fadeIn 1.5s ease-out 0.3s forwards, float 6s ease-in-out
+infinite` — so the bottle fades in over 1.5s (0.3s delay) while gently bobbing up and down ±20px
+forever (`@keyframes float`). The `<model-viewer>` itself hides its default poster/progress bar via
+`--progress-bar-color: transparent; --poster-color: transparent;`. Sparkles begin spawning at once
+(every 700ms) and the mouse-driven `animate()` loop starts immediately, so the bottle begins turning
+toward the cursor as soon as the page loads. On load, the two label textures are created and a
+one-frame shader warm-up applies amber then citrus so the first real scent swap is instant.
+
+## Fixed parameters (bake these in)
+
+- Default theme (Lavender Citrus): `--bg-inner #3f4851`, `--bg-mid #1e2327`, `--bg-outer #0c0d0e`.
+- Amber theme (Amber Vanilla): `--bg-inner #7a5c2e`, `--bg-mid #3a2a15`, `--bg-outer #120d07`.
+- Background morph on switch: `gsap.to(body, {...duration: 1.5, ease: 'power2.inOut'})`. Body CSS
+  background transition: `1.2s cubic-bezier(0.4, 0, 0.2, 1)`.
+- Accent: champagne `#e4d9be` (nav active, plus icon bg, active card border, badge icon); text on
+  champagne `#141312`. Brass `#a5894f` for the floating crescents. Text ivory `#ece9e6`.
+- Bottle `<model-viewer>`: `camera-orbit="0deg 90deg 340%"`, `field-of-view="30deg"`,
+  `exposure="1.3"`, `environment-image="neutral"`, `disable-zoom shadow-intensity="0"`, no
+  `camera-controls`, base CSS `transform: translate(-50%,-50%)`, size `80vw × 80vh`. Tune the `340%`
+  radius so the bottle fills roughly 60% of the viewport height.
+- Bottle cursor turn (per frame): `cameraOrbit = (currentMouse.x*40 + switchSpin)deg, (90 + currentMouse.y*20)deg, 340%`. Mouse smoothing lerp factor `0.05`.
+- Liquid tint: citrus `[0.93, 0.9, 0.78, 1]`, amber `[0.77, 0.54, 0.24, 1]`.
+- Spin transition: phase 1 → `val 360`, `blur 15px`, `duration 0.6`, `ease power2.in`; phase 2 →
+  `val 720`, `blur 0`, `duration 1.5`, `ease back.out(0.7)`.
+- Parallax multipliers: foreground ingredients `×60`, background ingredients `×-30`, crescents `×-15`.
+- Ingredient pointer repulsion: radius `400px`, strength `-80`, lerp `0.1`, spin `angle += 0.2 * speedMult`,
+  `speedMult = 1 + force*5`. Float amplitude `15px` Y / `6deg`; per-index durations
+  `[5,7,6,8,5.5,6.5,9,11,10]`.
+- Crescent float: amplitude `20px` Y, `15px` X, `15deg`; durations `10 + i*2`s.
+- Implode/explode: implode `duration 0.5 ease power2.in` to center, `scale 0.1 opacity 0`; hold
+  `0.3`; explode to random `±100px` (`(Math.random()-0.5)*200`) `duration 0.9 ease back.out(1.5)`.
+- Sparkles: spawn every `700ms`, size `8–22px`, opacity `0.15–0.5`, rise duration `6–14s`, drift
+  `+30px` X and `90deg` rotation over `-110vh`.
+- Ingredient sizes/positions: b1 220px @25%/30%, b2 100px @60%/42%, b3 250px @30%/62%, b4 140px @15%/48%,
+  b5 120px @75%/20%, b6 180px @45%/75%, b7 80px @15%/40% (0.7), b8 70px @50%/55% (0.6), b9 75px @80%/35% (0.7).
+- Headlines: `font-family 'Bodoni Moda'`, `font-size clamp(4.5rem, 9vw, 10.5rem)`, `line-height 0.9`,
+  `letter-spacing -0.02em`. Left "Create / scents", right "with / love."
+- Cards: `Lavender Citrus` (`data-flavor="citrus"`) and `Amber Vanilla` (`data-flavor="amber"`), both
+  `50ml`.
+- Breakpoints: `max-width: 1200px` and `max-width: 800px`.
+
+## Assets
+
+I could not host these, so they are placeholder tokens. Replace each token with a real, hosted URL
+before use (URL-encode spaces as `%20`). Use the same materials, scale and usage described.
+
+| Token | What it is | Requirements |
+| --- | --- | --- |
+| `BOTTLE_GLB` | Center bottle | 50ml round-shouldered clear glass bottle, gunmetal screw cap, plain white label. Y-up, origin centered, under 5 MB (Draco compressed is fine). Materials must be named `label`, `liquid`, `glass` and `cap`; the `label` material needs a base color texture. |
+| `LABEL_1_JPG` | Label for Lavender Citrus | 1024×1024, matches the bottle's label UV: notes strip on top, "INSPIRED BY / EAU DE PARFUM" in Courier Prime, "Crescents Lab" in Bodoni Moda, "50ml". |
+| `LABEL_2_JPG` | Label for Amber Vanilla | Same layout and UV as `LABEL_1_JPG`. |
+| `MANDARIN_GLB` | Floating ingredient, scent 1 | Small mandarin or orange, under 1 MB. |
+| `AMBER_GLB` | Floating ingredient, scent 2 | Small raw amber chunk, under 1 MB. |
+| `SCENT_1_PNG` | Card image, Lavender Citrus | Transparent PNG of the labeled bottle, front view, about 600 px wide. |
+| `SCENT_2_PNG` | Card image, Amber Vanilla | Same framing as `SCENT_1_PNG`. |
+
+The brand mark (crescent and star) is drawn inline as SVG and the sparkles are generated in code, so
+no logo file is needed.
+
+**If 3D models are not available:** replace the center `<model-viewer>` with the `SCENT_1_PNG` product
+photo, keep the same size and the `float` animation, and drive it from the cursor with
+`transform: perspective(1000px) rotateY(Xdeg) rotateX(Ydeg)` using the same `currentMouse` values.
+Swap the image and the liquid color on scent switch, and use small PNG ingredient cutouts for the
+floating elements. All other behavior stays the same.

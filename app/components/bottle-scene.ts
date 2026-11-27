@@ -83,7 +83,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.transmissionResolutionScale = .85;
+  renderer.transmissionResolutionScale = .92;
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
 
@@ -116,7 +116,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.environmentIntensity = 1;
 
   // The backplate supplies bending light while leaving the page visible through the glass.
-  const backdropColors = { citrus: "#454542", amber: "#55483d" };
+  const backdropColors = { citrus: "#4e4e4a", amber: "#5c4e44" };
   const backdropTint = new THREE.Color(backdropColors[initial.tone]);
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
     depthWrite: false,
@@ -124,7 +124,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     vertexShader: "varying vec2 point; void main() { point = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `varying vec2 point; uniform vec3 tint;
       ${studioBackplate}
-      void main() { gl_FragColor = vec4(studioLight(point, tint), .38); }`,
+      void main() { gl_FragColor = vec4(studioLight(point, tint), .17); }`,
   }));
   backdrop.position.z = -3;
   backdrop.renderOrder = -1;
@@ -139,10 +139,19 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.add(rim);
 
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#ffffff", transmission: 1, thickness: .135, ior: 1.49,
-    roughness: .022, attenuationColor: "#f6faf8", attenuationDistance: 5,
-    clearcoat: .19, clearcoatRoughness: .027, envMapIntensity: 1.38, premultipliedAlpha: true,
+    color: "#ffffff", transmission: 1, thickness: .096, ior: 1.49,
+    roughness: .013, clearcoat: .14, clearcoatRoughness: .019,
+    envMapIntensity: 1.42, premultipliedAlpha: true,
   });
+  glass.onBeforeCompile = (shader) => {
+    // Preserve specular reflections on the transparent shell when it composites over the page.
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      #include <opaque_fragment>
+      float glassEdge = .73 * pow(1. - saturate(dot(normal, geometryViewDir)), 4.);
+      float highlight = saturate(.8 * max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)));
+      gl_FragColor.a = 1. - (1. - gl_FragColor.a) * (1. - max(glassEdge, highlight));
+    `);
+  };
   // A closed wall and recessed inner floor give the glass foot real depth.
   const shoulder: Profile = Array.from({ length: 16 }, (_, i) => {
     const angle = (i + 1) / 16 * Math.PI / 2;
@@ -162,7 +171,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   components.add(lathe(bodyProfile, glass));
 
   const liquid = createLiquidVolume(initial, backdropTint, components.position.y);
-  components.add(liquid.mesh);
+  components.add(liquid.mesh, liquid.droplets);
   components.add(lathe([[.764, .265], [.805, .285], [.829, .306], [.831, .326], [.814, .35], [.775, .365]], glass));
 
   const innerTube = new THREE.MeshStandardMaterial({ color: "#a8b2ae", metalness: .16, roughness: .3 });
@@ -302,6 +311,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
         pitch.velocity = THREE.MathUtils.clamp(pitchSpeed, -3.4, 3.4);
         orbit += yaw.velocity * .08;
         orbitPitch = THREE.MathUtils.clamp(orbitPitch + pitch.velocity * .065, -.45, .45);
+        liquid.flick(yaw.velocity, pitch.velocity);
       }
       start();
     },

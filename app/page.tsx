@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Enquiry } from "./components/enquiry";
 import { Hero } from "./components/hero";
 import { Packshot } from "./components/packshot";
+import { ScentTrace } from "./components/scent-trace";
 import { TourAtmosphere } from "./components/tour-atmosphere";
 import { Icon } from "./components/ui-icon";
 import { featuredPerfumes } from "./featured-perfumes";
@@ -34,6 +35,7 @@ export default function Home() {
             </nav>
           </div>
           <div className="home-collection-art tour-visual">
+            <ScentTrace />
             <Packshot perfume={featuredPerfumes[1]} decorative />
             <Packshot perfume={featuredPerfumes[0]} decorative />
           </div>
@@ -42,7 +44,6 @@ export default function Home() {
 
       <section className="about section" id="about" aria-labelledby="about-title">
         <div className="container about-copy">
-          <p className="eyebrow">The studio</p>
           <h2 id="about-title">The care of a lab.<br /><em>The warmth of a gift.</em></h2>
           <p>Since 2024, Crescents Lab has blended small-batch eau de parfum with the care that goes into choosing a gift.</p>
           <a className="text-link" href="#guide">Get to know the notes <Icon name="arrow" /></a>
@@ -51,7 +52,7 @@ export default function Home() {
 
       <section className="guide section" id="guide" aria-labelledby="guide-title">
         <div className="container guide-grid">
-          <div><p className="eyebrow">Scent notes</p><h2 id="guide-title">From first spray<br />to drydown.</h2><p>See how a fragrance changes as it settles.</p></div>
+          <div><h2 id="guide-title">From first spray<br />to drydown.</h2><p>See how a fragrance changes as it settles.</p></div>
           <div className="guide-steps">
             {scentStages.map(({ stage, label, description }) => (
               <details className={`catalog-note-preview--${stage}`} key={stage} name="fragrance-notes" open={stage === "top"}>
@@ -65,7 +66,7 @@ export default function Home() {
 
       <section className="contact section" id="contact" aria-labelledby="contact-title">
         <div className="container contact-grid">
-          <div><p className="eyebrow">Contact</p><h2 id="contact-title">Let’s talk scents.</h2><p>Ask about a perfume, availability, or choosing a gift.</p></div>
+          <div><h2 id="contact-title">Perfume enquiries.</h2><p>Ask about a perfume, availability, or choosing a gift.</p></div>
           <Enquiry chapters={catalogChapters.map(({ id, title, perfumes }) => ({
             id,
             title,

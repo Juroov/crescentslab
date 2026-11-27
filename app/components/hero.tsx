@@ -7,6 +7,7 @@ import type { PointerEvent } from "react";
 import { featuredPerfumes as perfumes, notePositions } from "../featured-perfumes";
 import { Icon } from "./ui-icon";
 import { Packshot } from "./packshot";
+import { ScentTrace } from "./scent-trace";
 import type { createBottleScene } from "./bottle-scene";
 
 type Drag = { x: number; y: number; time: number; pointer: number; yawSpeed: number; pitchSpeed: number };
@@ -111,17 +112,17 @@ export function Hero() {
         moveIngredients((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
       }} onPointerLeave={() => moveIngredients(0, 0)}>
       <div className="hero-inner">
-        <p className="hero-origin">Small-batch eau de parfum</p>
         <h1 className="hero-title" id="hero-title" aria-label="Create scents with love.">
           <span className="hero-title-main">Create<br />{" "}scents</span>
           <em className="hero-signature">with<br />{" "}love<span>.</span></em>
         </h1>
         <div className="hero-copy">
-          <p className="hero-description">Blended with the care of a lab and the warmth of a gift.</p>
-          <Link className="button hero-shop" href="/perfumes">Explore perfumes <span><Icon name="arrow" /></span></Link>
+          <p className="hero-description">Small-batch eau de parfum, blended with the care of a lab and the warmth of a gift.</p>
+          <Link className="button button--primary hero-shop" href="/perfumes">Explore perfumes <Icon name="arrow" /></Link>
         </div>
 
         <div className="showcase">
+          <ScentTrace />
           <div className="bottle-shadow" aria-hidden="true" />
           <div className="showcase-fallback" data-hidden={ready} aria-hidden={ready}><Packshot perfume={perfume} eager /></div>
           <div ref={host} className="bottle-canvas" data-ready={ready} role="img"

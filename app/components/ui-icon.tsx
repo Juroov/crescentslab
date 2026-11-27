@@ -6,11 +6,16 @@ const paths = {
   right: "m10 6 6 6-6 6",
   menu: "M5 8.5h14m-14 7h14",
   close: "m6 6 12 12M18 6 6 18",
-  plus: "M12 5v14M5 12h14",
+  plus: "M5 12h14",
   copy: "M8 8h11v12H8zM5 16H4V4h11v1",
   check: "m5 12 4 4 10-10",
 };
 
 export function Icon({ name }: { name: keyof typeof paths }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name]} />
+      {name === "plus" && <path className="disclosure-stroke" d="M12 5v14" />}
+    </svg>
+  );
 }

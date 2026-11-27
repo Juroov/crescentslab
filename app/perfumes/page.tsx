@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Packshot } from "../components/packshot";
+import { ScentTrace } from "../components/scent-trace";
 import { Icon } from "../components/ui-icon";
 import { catalogChapters, perfumeCount } from "../perfume-catalog";
 import { bottleVolume, featuredPerfumes } from "../featured-perfumes";
@@ -22,10 +23,11 @@ export default function PerfumeCatalog() {
     <main className="catalog" id="main-content">
       <header className="container catalog-cover">
         <div className="catalog-cover-copy">
-          <p>{perfumeCount} fragrances</p>
           <h1>The perfume<br />collection.</h1>
+          <p>{perfumeCount} fragrances to explore</p>
         </div>
         <div className="catalog-cover-image">
+          <ScentTrace />
           <Packshot perfume={featuredPerfumes[1]} eager decorative />
           <Packshot perfume={featuredPerfumes[0]} eager decorative />
         </div>
@@ -53,8 +55,8 @@ export default function PerfumeCatalog() {
                 return (
                   <li className="catalog-card" key={id}>
                     <div className="catalog-identity">
-                      <p><span>Inspired by</span> {house}</p>
                       <h3>{name}</h3>
+                      <p>Inspired by {house}</p>
                     </div>
                     <div className="catalog-visual">
                       <div className="catalog-bottle">

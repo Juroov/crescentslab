@@ -145,7 +145,7 @@ export function Hero() {
                   const artwork = ingredients[positionIndex];
                   return (
                     <figure key={id} className="ingredient-art" data-active={id === perfume.id}>
-                      <Image src={artwork.src} alt="" width={192} height={192} loading="eager" unoptimized />
+                      <Image src={artwork.src} alt="" width={512} height={512} loading="eager" unoptimized />
                       <figcaption>{artwork.note}</figcaption>
                     </figure>
                   );

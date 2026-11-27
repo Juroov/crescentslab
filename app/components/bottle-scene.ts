@@ -18,27 +18,31 @@ function lathe(profile: Profile, material: THREE.Material) {
   return new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 96), material);
 }
 
-function labelTexture() {
+function labelTexture(anisotropy: number) {
+  const width = 1536;
+  const height = 640;
+  const rasterScale = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 640;
+  canvas.width = width * rasterScale;
+  canvas.height = height * rasterScale;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(rasterScale, rasterScale);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = anisotropy;
 
   function draw(perfume: Perfume) {
-    const paper = ctx.createLinearGradient(0, 0, canvas.width, 0);
+    const paper = ctx.createLinearGradient(0, 0, width, 0);
     paper.addColorStop(0, "#e0d9ca");
     paper.addColorStop(.32, "#f6f0e4");
     paper.addColorStop(.7, "#eee8db");
     paper.addColorStop(1, "#e2dacc");
     ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = "#827969";
     ctx.lineWidth = 2;
     for (const y of [11, 142, 627]) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     }
     ctx.fillStyle = "#26211c";
     ctx.save();
@@ -86,7 +90,6 @@ function brushedMetal() {
 
 export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   renderer.transmissionResolutionScale = 1;
@@ -198,15 +201,15 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
 
   const brush = brushedMetal();
   const silver = new THREE.MeshPhysicalMaterial({
-    color: "#d6d8dc", metalness: .94, roughness: .43, roughnessMap: brush,
-    anisotropy: .67, clearcoat: .18, clearcoatRoughness: .28, envMapIntensity: 1.0,
+    color: "#d6d8dc", metalness: .94, roughness: .35, roughnessMap: brush,
+    anisotropy: .67, clearcoat: .18, clearcoatRoughness: .19, envMapIntensity: 1.0,
   });
   components.add(lathe([[0, 2.875], [.34, 2.875], [.362, 2.887], [.374, 2.912],
     [.374, 3.718], [.369, 3.75], [.355, 3.767], [.32, 3.777], [.12, 3.781], [0, 3.781]], silver));
   const neck = lathe([[.324, 2.766], [.349, 2.778], [.351, 2.795], [.339, 2.81], [.324, 2.813]], glass);
   components.add(neck);
 
-  const label = labelTexture();
+  const label = labelTexture(renderer.capabilities.getMaxAnisotropy());
   label.draw(initial);
   const paper = new THREE.MeshBasicMaterial({ map: label.texture, toneMapped: false });
   const wrap = new THREE.Mesh(new THREE.CylinderGeometry(.845, .845, 1.12, 80, 1, true, -1.48, 2.96), paper);
@@ -272,7 +275,11 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   function resize() {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
+    // Supersample the large desktop bottle while bounding both render passes.
+    const preferredScale = Math.max(devicePixelRatio, matchMedia("(pointer: fine)").matches ? 1.5 : 1);
+    const pixelBudget = 1_800_000;
+    const rasterScale = Math.min(preferredScale, 2, Math.sqrt(pixelBudget / (width * height)));
+    renderer.setDrawingBufferSize(width, height, rasterScale);
     camera.aspect = width / height;
     camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
     camera.updateProjectionMatrix();

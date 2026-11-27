@@ -44,7 +44,7 @@ export default function Home() {
       <section className="about section" id="about" aria-labelledby="about-title">
         <div className="container about-grid">
           <div className="about-photo">
-            <Image src="/images/perfume-atelier.webp" alt="Glass pipette, perfume vial, and paper scent strips in warm window light" fill sizes="(max-width: 760px) 92vw, 44vw" />
+            <Image src="/images/perfume-atelier.webp" alt="Glass pipette, perfume vial, and paper scent strips in warm window light" fill unoptimized />
           </div>
           <div className="about-copy">
             <p className="eyebrow">The studio</p>

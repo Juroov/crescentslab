@@ -190,7 +190,8 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
           vec3 toTube = segment * t - offset;
           nearest = min(nearest, length(toTube - ray * clamp(dot(ray, toTube), 0., path)));
         }
-        return 1. - smoothstep(.015, .024, nearest);
+        float edge = max(fwidth(nearest) * .75, .0005);
+        return 1. - smoothstep(.02 - edge, .02 + edge, nearest);
       }
 
       void main() {
@@ -222,7 +223,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
         float fresnel = mix(.001, .035, top) + mix(.25, .81, top) * pow(1. - cosView, 5.);
         vec3 reflection = textureCube(studio, reflected).rgb;
         float contactRadius = .26 + (${radius} - .26) * sqrt(1. - shoulder * shoulder);
-        float surfaceEdge = smoothstep(.97, 1., length(localPoint.xz) / contactRadius) * smoothstep(.94, 1., waterline);
+        float surfaceEdge = smoothstep(.982, 1., length(localPoint.xz) / contactRadius) * smoothstep(.94, 1., waterline);
         color = mix(color, reflection, fresnel);
         color += surfaceEdge * (.055 + .14 * reflection);
         float coverage = mix(.24, opacity, smoothstep(0., .85, path));

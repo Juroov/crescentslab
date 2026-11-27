@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Enquiry } from "./components/enquiry";
 import { Hero } from "./components/hero";
 import { Packshot } from "./components/packshot";
-import { TourNav } from "./components/tour-nav";
+import { TourAtmosphere } from "./components/tour-atmosphere";
 import { Icon } from "./components/ui-icon";
 import { featuredPerfumes } from "./featured-perfumes";
 import { catalogChapters, perfumeCount } from "./perfume-catalog";
@@ -17,8 +17,8 @@ const scentStages = [
 export default function Home() {
   return (
     <main id="main-content" className="home-tour">
+      <TourAtmosphere />
       <Hero />
-      <TourNav />
 
       <section className="collection section" id="perfumes" aria-labelledby="perfumes-title">
         <div className="container collection-spread">
@@ -34,7 +34,7 @@ export default function Home() {
               ))}
             </nav>
           </div>
-          <div className="catalog-cover-image home-collection-art tour-visual">
+          <div className="home-collection-art tour-visual">
             <Packshot perfume={featuredPerfumes[1]} decorative />
             <Packshot perfume={featuredPerfumes[0]} decorative />
           </div>

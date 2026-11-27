@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-export const homeChapters = [
-  { id: "perfumes", label: "Collection" },
-  { id: "about", label: "The studio" },
-  { id: "guide", label: "Scent notes" },
-  { id: "contact", label: "Contact" },
-] as const;
+export const homeChapters = ["perfumes", "about", "guide", "contact"] as const;
 
 export function useHomeSection(enabled = true) {
   const [current, setCurrent] = useState("top");
 
   useEffect(() => {
     if (!enabled || typeof IntersectionObserver === "undefined") return;
-    const sections = [".hero", ...homeChapters.map(({ id }) => `#${id}`)]
+    const sections = [".hero", ...homeChapters.map((id) => `#${id}`)]
       .map((selector) => document.querySelector(selector));
     let observer: IntersectionObserver;
 

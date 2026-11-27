@@ -133,7 +133,6 @@ export function Hero() {
         </div>
 
         <div className="showcase">
-          <div className="studio-light" aria-hidden="true" />
           <div className="bottle-shadow" aria-hidden="true" />
           <div className="showcase-fallback" data-hidden={ready} aria-hidden={ready}><Packshot perfume={perfume} eager /></div>
           <div ref={host} className="bottle-canvas" data-ready={ready} role="img"

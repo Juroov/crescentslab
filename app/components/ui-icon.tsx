@@ -4,7 +4,6 @@ const paths = {
   down: "M12 5v14m-5.5-5.5L12 19l5.5-5.5",
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
-  reset: "M4.5 10a7.5 7.5 0 1 1 .5 6.1M4.5 5v5h5",
   menu: "M5 8.5h14m-14 7h14",
   close: "m6 6 12 12M18 6 6 18",
   plus: "M12 5v14M5 12h14",

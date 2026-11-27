@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { featuredPerfumes as perfumes, notePositions } from "../featured-perfumes";
 import { Icon } from "./ui-icon";
@@ -60,7 +60,7 @@ export function Hero() {
     };
   }, []);
 
-  useEffect(() => { if (ready) controller.current?.setPerfume(perfume); }, [perfume, ready]);
+  useLayoutEffect(() => { if (ready) controller.current?.setPerfume(perfume); }, [perfume, ready]);
 
   function moveIngredients(x: number, y: number) {
     cancelAnimationFrame(parallaxFrame.current);
@@ -158,7 +158,6 @@ export function Hero() {
         <div className="scent-selector" role="group" aria-labelledby="featured-perfumes-title">
           <div className="scent-selector-top">
             <span id="featured-perfumes-title">Featured perfumes</span>
-            <span className="scent-index" aria-hidden="true">{String(active + 1).padStart(2, "0")} / {String(perfumes.length).padStart(2, "0")}</span>
           </div>
           <div className="scent-cards">
             {perfumes.map((entry, index) => (
@@ -170,10 +169,6 @@ export function Hero() {
               </button>
             ))}
           </div>
-          <div className="scent-arrows">
-            <button type="button" aria-label="Previous perfume" onClick={() => stepPerfume(-1)}><Icon name="left" /></button>
-            <button type="button" aria-label="Next perfume" onClick={() => stepPerfume(1)}><Icon name="right" /></button>
-          </div>
           <span className="screen-reader" role="status">
             {perfume.name} selected. Illustrated notes: {perfume.ingredients.map(({ note }) => note).join(", ")}.
           </span>
@@ -184,10 +179,10 @@ export function Hero() {
           <span>Start the tour</span>
         </a>
 
-        <div className="orbit-controls" data-ready={ready} role="group" aria-label="Bottle view">
-          <button type="button" aria-label="Rotate bottle left" title="Rotate left" onClick={() => controller.current?.rotate(-Math.PI / 4)}><Icon name="left" /></button>
-          <button type="button" aria-label="Reset bottle view" title="Reset view" onClick={() => controller.current?.reset()}><Icon name="reset" /></button>
-          <button type="button" aria-label="Rotate bottle right" title="Rotate right" onClick={() => controller.current?.rotate(Math.PI / 4)}><Icon name="right" /></button>
+        <div className="scent-controls" role="group" aria-label="Browse featured perfumes">
+          <button type="button" aria-label="Previous perfume" onClick={() => stepPerfume(-1)}><Icon name="left" /></button>
+          <span className="scent-index" aria-hidden="true">{String(active + 1).padStart(2, "0")} / {String(perfumes.length).padStart(2, "0")}</span>
+          <button type="button" aria-label="Next perfume" onClick={() => stepPerfume(1)}><Icon name="right" /></button>
         </div>
       </div>
     </section>

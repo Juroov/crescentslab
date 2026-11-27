@@ -217,7 +217,6 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   components.add(wrap);
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const tintTarget = backdropTint.clone();
   let displayed = initial;
   const restingYaw = -.22;
   const restingPitch = -.06;
@@ -235,12 +234,17 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   let previous = performance.now();
   let lastRender = 0;
 
+  function render(now: number) {
+    liquid.setView(camera);
+    renderer.render(scene, camera);
+    lastRender = now;
+  }
+
   function draw(now: number) {
     pendingFrame = 0;
     if (!active) return;
     const delta = THREE.MathUtils.clamp((now - previous) / 1000, 0, .1);
     previous = now;
-    const easing = motion.matches ? 1 : 1 - Math.exp(-11 * delta);
     if (motion.matches) {
       yaw.value = orbit;
       pitch.value = orbitPitch;
@@ -249,15 +253,12 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       settle(yaw, orbit + pointerYaw, delta);
       settle(pitch, orbitPitch + pointerPitch, delta);
     }
-    backdropTint.lerp(tintTarget, easing);
     bottle.rotation.set(pitch.value, yaw.value, restingRoll);
     liquid.update(bottle.quaternion, delta, motion.matches);
     const responding = dragging || Math.abs(yaw.velocity) > .035 || Math.abs(pitch.velocity) > .035;
     const settling = now < renderUntil;
     if (motion.matches || responding || !settling || now - lastRender >= 24) {
-      liquid.setView(camera);
-      renderer.render(scene, camera);
-      lastRender = now;
+      render(now);
     }
     if (!motion.matches && (settling || dragging)) pendingFrame = requestAnimationFrame(draw);
   }
@@ -285,8 +286,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     camera.updateProjectionMatrix();
     bottle.rotation.set(pitch.value, yaw.value, restingRoll);
     liquid.update(bottle.quaternion, 0, true);
-    liquid.setView(camera);
-    renderer.render(scene, camera);
+    render(performance.now());
     start();
   }
   const observer = new ResizeObserver(resize);
@@ -337,29 +337,14 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       }
       start();
     },
-    rotate(y: number, x = 0) {
-      orbit += y;
-      orbitPitch = THREE.MathUtils.clamp(orbitPitch + x, -.45, .45);
-      start();
-    },
-    reset() {
-      orbit = restingYaw + Math.round((yaw.value - restingYaw) / (2 * Math.PI)) * 2 * Math.PI;
-      orbitPitch = restingPitch;
-      start();
-    },
     setPerfume(perfume: Perfume) {
       if (displayed.id === perfume.id) return;
       displayed = perfume;
       liquid.setPerfume(perfume);
-      tintTarget.set(backdropColors[perfume.tone]);
+      backdropTint.set(backdropColors[perfume.tone]);
       label.draw(perfume);
-      if (!motion.matches && !dragging) {
-        const front = restingYaw + Math.round((yaw.value - restingYaw) / (2 * Math.PI)) * 2 * Math.PI;
-        orbit = front;
-        orbitPitch = restingPitch;
-        yaw.velocity += perfume.tone === "amber" ? 1.7 : -1.7;
-      }
-      start();
+      liquid.update(bottle.quaternion, 0, true);
+      render(performance.now());
     },
     dispose() {
       active = false;

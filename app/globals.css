@@ -63,7 +63,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .button svg, .text-link svg, .back-to-top svg { width: 17px; height: 17px; flex: 0 0 auto; }
 .button--primary { background: var(--black); color: var(--white); }
 .button--secondary { background: var(--white); color: var(--ink); border-color: var(--line); }
-.button:active, .menu-toggle:active, .scent-card:active, .scent-arrows button:active, .orbit-controls button:active { transform: scale(.97); }
+.button:active, .menu-toggle:active, .scent-card:active, .scent-controls button:active { transform: scale(.97); }
 
 .header {
   position: sticky;
@@ -195,9 +195,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .scent-card-name, .scent-card-size { display: block; }
 .scent-card-name { font-size: clamp(.72rem, .92vw, .82rem); line-height: 1.25; font-weight: 500; }
 .scent-card-size { margin-top: 4px; color: var(--hero-muted); font: .68rem/1 var(--mono); }
-.scent-arrows, .orbit-controls { display: flex; gap: 8px; }
-.scent-arrows { justify-content: flex-end; margin-top: 12px; }
-.scent-arrows button, .orbit-controls button {
+.scent-controls button {
   display: grid;
   place-items: center;
   min-width: 44px;
@@ -209,9 +207,8 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   border-radius: 50%;
   transition: background-color var(--ui-time) var(--ease-out), transform var(--ui-time) var(--ease-out);
 }
-.scent-arrows svg, .orbit-controls svg, .menu-toggle svg { width: 18px; height: 18px; }
-.orbit-controls { position: absolute; z-index: 7; left: 50%; bottom: 3%; translate: -50%; gap: 6px; }
-.orbit-controls[data-ready="false"] { visibility: hidden; }
+.scent-controls svg, .menu-toggle svg { width: 18px; height: 18px; }
+.scent-controls { position: absolute; z-index: 7; left: 50%; bottom: 3%; translate: -50%; display: flex; align-items: center; gap: 12px; }
 .hero-discover { position: absolute; left: 0; bottom: 5%; z-index: 6; display: flex; align-items: center; gap: 11px; font-size: .84rem; color: var(--ink); }
 .discover-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #70615232; background: #ffffff5e; }
 .discover-icon svg { width: 22px; height: 22px; color: var(--hero-accent); }
@@ -400,7 +397,7 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
   .hero-shop:hover { background: #37342f; }
   .button--secondary:not(.header-cta):hover { background: var(--stone); color: var(--ink); }
   .button--primary:hover { background: #37342f; }
-  .scent-card:hover, .scent-arrows button:hover, .orbit-controls button:hover, .hero-discover:hover .discover-icon { background: var(--white); }
+  .scent-card:hover, .scent-controls button:hover, .hero-discover:hover .discover-icon { background: var(--white); }
   .scent-card:hover .scent-card-photo .packshot { transform: translateY(-3px); }
   .text-link:hover svg { transform: translateX(3px); }
   .back-to-top:hover svg { transform: translateY(-2px); }
@@ -470,7 +467,7 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
     width: calc(100% - 36px);
     height: auto;
     display: grid;
-    grid-template-areas: "origin" "headline" "copy" "showcase" "orbit" "scents" "tour";
+    grid-template-areas: "origin" "headline" "copy" "showcase" "scent-controls" "scents" "tour";
     grid-template-columns: minmax(0, 1fr);
     padding-block: 33px 27px;
   }
@@ -495,9 +492,8 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
   .scent-card-photo { inset: 6px 0 auto; }
   .scent-card-photo .packshot { width: 17px; }
   .scent-card-name { font-size: .74rem; }
-  .scent-arrows { display: none; }
   .hero-discover { position: static; grid-area: tour; justify-self: start; margin-top: 17px; }
-  .orbit-controls { position: static; grid-area: orbit; translate: none; justify-content: center; margin: -8px 0 18px; }
+  .scent-controls { position: static; grid-area: scent-controls; translate: none; justify-content: center; margin: -8px 0 18px; }
 }
 @media (max-width: 720px) {
   html { scroll-padding-top: 76px; }
@@ -558,7 +554,7 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .001s !important; animation-duration: .001s !important; }
-  .button:active, .menu-toggle:active, .scent-card:active, .scent-arrows button:active, .orbit-controls button:active, .text-link:hover svg, .back-to-top:hover svg { transform: none; }
+  .button:active, .menu-toggle:active, .scent-card:active, .scent-controls button:active, .text-link:hover svg, .back-to-top:hover svg { transform: none; }
   .ingredient-drift { animation: none; }
   .ingredient { transform: none; }
 }

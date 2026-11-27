@@ -195,9 +195,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const tintTarget = backdropTint.clone();
   let displayed = initial;
-  const restingYaw = -.14;
+  const restingYaw = -.22;
   const restingPitch = -.06;
-  const restingRoll = -.17;
+  const restingRoll = -.335;
   const yaw: Spring = { value: restingYaw, velocity: 0 };
   const pitch: Spring = { value: restingPitch, velocity: 0 };
   let pointerYaw = 0;
@@ -253,7 +253,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    camera.position.z = Math.max(7.95, 4.62 / camera.aspect);
+    camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
     camera.updateProjectionMatrix();
     bottle.rotation.set(pitch.value, yaw.value, restingRoll);
     liquid.update(bottle.quaternion, yaw.value, 0, true);

@@ -61,7 +61,7 @@ export function HeaderNav() {
         <button className="menu-toggle" type="button" ref={trigger} aria-expanded={open} aria-controls="main-nav"
           aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         <nav id="main-nav" className="main-nav" data-open={open} aria-label="Main navigation">
-          {sections.slice(1).map(({ label, href }) => (
+          {sections.map(({ label, href }) => (
             <a href={href} key={href} aria-current={current === href ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>
           ))}
         </nav>

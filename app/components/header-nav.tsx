@@ -1,23 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Icon } from "./ui-icon";
 
 const sections = [
-  { label: "Home", href: "#top", section: ".hero" },
-  { label: "Perfumes", href: "#perfumes", section: "#perfumes" },
-  { label: "About", href: "#about", section: "#about" },
-  { label: "Fragrance guide", href: "#guide", section: "#guide" },
-  { label: "Contact", href: "#contact", section: "#contact" },
+  { label: "Home", href: "/#top", section: ".hero" },
+  { label: "Perfumes", href: "/perfumes", section: "#perfumes" },
+  { label: "About", href: "/#about", section: "#about" },
+  { label: "Fragrance guide", href: "/#guide", section: "#guide" },
+  { label: "Contact", href: "/#contact", section: "#contact" },
 ];
 
 export function HeaderNav() {
-  const [current, setCurrent] = useState("#top");
+  const isHome = usePathname() === "/";
+  const [current, setCurrent] = useState("/#top");
   const [open, setOpen] = useState(false);
   const navigation = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!isHome) return;
     const hrefs = new Map<Element, string>();
     const observer = new IntersectionObserver((entries) => {
       const entry = entries.find((item) => item.isIntersecting);
@@ -31,7 +35,7 @@ export function HeaderNav() {
       observer.observe(element);
     }
     return () => observer.disconnect();
-  }, []);
+  }, [isHome]);
 
   useEffect(() => {
     if (!open) return;
@@ -61,12 +65,13 @@ export function HeaderNav() {
         <button className="menu-toggle" type="button" ref={trigger} aria-expanded={open} aria-controls="main-nav"
           aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         <nav id="main-nav" className="main-nav" data-open={open} aria-label="Main navigation">
-          {sections.map(({ label, href }) => (
-            <a href={href} key={href} aria-current={current === href ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>
-          ))}
+          {sections.map(({ label, href }) => {
+            const active = isHome && current === href ? "location" : !isHome && href === "/perfumes" ? "page" : undefined;
+            return <Link href={href} key={href} aria-current={active} onClick={() => setOpen(false)}>{label}</Link>;
+          })}
         </nav>
       </div>
-      <a className="button button--secondary header-cta" href="#contact" aria-current={current === "#contact" ? "location" : undefined}>Contact <Icon name="arrow" /></a>
+      <Link className="button button--secondary header-cta" href="/#contact" aria-current={isHome && current === "/#contact" ? "location" : undefined}>Contact <Icon name="arrow" /></Link>
     </>
   );
 }

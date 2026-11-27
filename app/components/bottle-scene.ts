@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Perfume } from "../perfumes";
+import type { Perfume } from "../featured-perfumes";
 import { createLiquidVolume, studioBackplate } from "./liquid-volume";
 
 type Profile = [radius: number, height: number][];

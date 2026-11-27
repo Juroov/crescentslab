@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function Crescent({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -8,5 +10,5 @@ export function Crescent({ className }: { className?: string }) {
 }
 
 export function Wordmark() {
-  return <a className="wordmark" href="#top"><Crescent />Crescents Lab</a>;
+  return <Link className="wordmark" href="/#top"><Crescent />Crescents Lab</Link>;
 }

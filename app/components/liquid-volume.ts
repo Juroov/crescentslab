@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Perfume } from "../perfumes";
+import type { Perfume } from "../featured-perfumes";
 
 const radius = .771;
 const floor = .407;

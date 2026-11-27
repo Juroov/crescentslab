@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { perfumes } from "../perfumes";
+import { useState } from "react";
 import { Icon } from "./ui-icon";
 
-export function Enquiry() {
+type EnquiryChapter = { id: string; title: string; perfumes: { id: string; name: string }[] };
+
+export function Enquiry({ chapters }: { chapters: EnquiryChapter[] }) {
   const [scent, setScent] = useState("");
   const [message, setMessage] = useState("");
   const [draft, setDraft] = useState("");
@@ -17,22 +18,9 @@ export function Enquiry() {
     setDraft("");
   }
 
-  useEffect(() => {
-    function choose(event: MouseEvent) {
-      if (!(event.target instanceof Element)) return;
-      const id = event.target.closest<HTMLElement>("[data-enquire]")?.dataset.enquire;
-      if (id) {
-        setScent(id);
-        clearFeedback();
-      }
-    }
-    document.addEventListener("click", choose);
-    return () => document.removeEventListener("click", choose);
-  }, []);
-
   async function copyEnquiry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const perfume = perfumes.find((entry) => entry.id === scent);
+    const perfume = chapters.flatMap((chapter) => chapter.perfumes).find((entry) => entry.id === scent);
     const subject = perfume ? `I’d like to ask about ${perfume.name}.` : "I’d like to ask about Crescents Lab perfumes.";
     const text = ["Hello Crescents Lab,", subject, message.trim()].filter(Boolean).join("\n\n");
     try {
@@ -53,7 +41,11 @@ export function Enquiry() {
         <label htmlFor="enquiry-scent">Perfume</label>
         <select id="enquiry-scent" value={scent} onChange={(event) => { setScent(event.target.value); clearFeedback(); }}>
           <option value="">General enquiry</option>
-          {perfumes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          {chapters.map((chapter) => (
+            <optgroup key={chapter.id} label={chapter.title}>
+              {chapter.perfumes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </optgroup>
+          ))}
         </select>
       </div>
       <div className="form-field">

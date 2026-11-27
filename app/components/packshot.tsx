@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Perfume } from "../perfumes";
+import type { Perfume } from "../featured-perfumes";
 import { Crescent } from "./brand";
 
 export function Packshot({ perfume, eager = false }: { perfume: Perfume; eager?: boolean }) {

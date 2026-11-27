@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { perfumes } from "../perfumes";
+import { featuredPerfumes as perfumes } from "../featured-perfumes";
 import { Crescent } from "./brand";
 import { Icon } from "./ui-icon";
 import { Packshot } from "./packshot";
@@ -129,7 +130,7 @@ export function Hero() {
         </h1>
         <div className="hero-copy">
           <p className="hero-description">Blended with the care of a lab and the warmth of a gift.</p>
-          <a className="button hero-shop" href="#perfumes">Explore perfumes <span><Icon name="arrow" /></span></a>
+          <Link className="button hero-shop" href="/perfumes">Explore perfumes <span><Icon name="arrow" /></span></Link>
         </div>
 
         <div className="showcase">

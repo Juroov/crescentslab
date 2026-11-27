@@ -116,7 +116,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
 
   // Three clears its refraction buffer to white for an alpha canvas. A studio
   // backplate in that pass gives clear glass a dark surface to refract.
-  const backdropTint = new THREE.Color(initial.tone === "amber" ? "#7d523e" : "#55758f");
+  const backdropColors = { citrus: "#62686d", amber: "#766857" };
+  const backdropTint = new THREE.Color(backdropColors[initial.tone]);
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: { tint: { value: backdropTint } },
@@ -194,8 +195,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const tintTarget = backdropTint.clone();
   let displayed = initial;
-  const restingYaw = -.22;
+  const restingYaw = -.14;
   const restingPitch = -.06;
+  const restingRoll = -.17;
   const yaw: Spring = { value: restingYaw, velocity: 0 };
   const pitch: Spring = { value: restingPitch, velocity: 0 };
   let pointerYaw = 0;
@@ -203,9 +205,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   let orbit = restingYaw;
   let orbitPitch = restingPitch;
   let dragging = false;
-  let drift = 0;
   let active = true;
   let pendingFrame = 0;
+  let renderUntil = 0;
   let previous = performance.now();
   let lastRender = 0;
 
@@ -224,21 +226,26 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       settle(pitch, orbitPitch + pointerPitch, delta);
     }
     backdropTint.lerp(tintTarget, easing);
-    drift += delta;
-    bottle.rotation.set(pitch.value, yaw.value, -.335 + (motion.matches || dragging ? 0 : Math.sin(drift * .78) * .016));
-    bottle.position.y = motion.matches ? 0 : Math.sin(drift * 1.05) * .044;
+    bottle.rotation.set(pitch.value, yaw.value, restingRoll);
     liquid.update(bottle.quaternion, yaw.value, delta, motion.matches);
     const responding = dragging || Math.abs(yaw.velocity) > .035 || Math.abs(pitch.velocity) > .035;
-    if (motion.matches || responding || now - lastRender >= 24) {
+    const settling = now < renderUntil;
+    if (motion.matches || responding || !settling || now - lastRender >= 24) {
       liquid.setView(camera);
       renderer.render(scene, camera);
       lastRender = now;
     }
-    if (!motion.matches) start();
+    if (!motion.matches && (settling || dragging)) pendingFrame = requestAnimationFrame(draw);
   }
 
   function start() {
-    if (!pendingFrame && active) pendingFrame = requestAnimationFrame(draw);
+    const now = performance.now();
+    // Let the liquid settle after the last input, then stop rendering the still bottle.
+    renderUntil = now + 1450;
+    if (!pendingFrame && active) {
+      previous = now;
+      pendingFrame = requestAnimationFrame(draw);
+    }
   }
 
   function resize() {
@@ -246,9 +253,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
+    camera.position.z = Math.max(7.95, 4.62 / camera.aspect);
     camera.updateProjectionMatrix();
-    bottle.rotation.set(pitch.value, yaw.value, -.335);
+    bottle.rotation.set(pitch.value, yaw.value, restingRoll);
     liquid.update(bottle.quaternion, yaw.value, 0, true);
     liquid.setView(camera);
     renderer.render(scene, camera);
@@ -272,6 +279,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       if (dragging || motion.matches) return;
       pointerYaw = x * .27;
       pointerPitch = y * .11;
+      start();
     },
     beginDrag() {
       dragging = true;
@@ -309,7 +317,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       if (displayed.id === perfume.id) return;
       displayed = perfume;
       liquid.setPerfume(perfume);
-      tintTarget.set(perfume.tone === "amber" ? "#7d523e" : "#55758f");
+      tintTarget.set(backdropColors[perfume.tone]);
       label.draw(perfume);
       if (!motion.matches && !dragging) {
         const front = restingYaw + Math.round((yaw.value - restingYaw) / (2 * Math.PI)) * 2 * Math.PI;

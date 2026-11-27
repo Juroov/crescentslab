@@ -2,12 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { perfumes } from "../perfumes";
+import { Icon } from "./ui-icon";
 
 export function Enquiry() {
   const [scent, setScent] = useState("");
   const [message, setMessage] = useState("");
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  function clearFeedback() {
+    setCopied(false);
+    setStatus("");
+    setDraft("");
+  }
 
   useEffect(() => {
     function choose(event: MouseEvent) {
@@ -15,8 +23,7 @@ export function Enquiry() {
       const id = event.target.closest<HTMLElement>("[data-enquire]")?.dataset.enquire;
       if (id) {
         setScent(id);
-        setStatus("");
-        setDraft("");
+        clearFeedback();
       }
     }
     document.addEventListener("click", choose);
@@ -31,8 +38,10 @@ export function Enquiry() {
     try {
       await navigator.clipboard.writeText(text);
       setDraft("");
-      setStatus("Enquiry copied. Paste it into a message to share it.");
+      setCopied(true);
+      setStatus("Paste your enquiry into a message to share it.");
     } catch {
+      setCopied(false);
       setDraft(text);
       setStatus("Select and copy your enquiry below.");
     }
@@ -40,15 +49,21 @@ export function Enquiry() {
 
   return (
     <form className="enquiry" onSubmit={copyEnquiry}>
-      <label htmlFor="enquiry-scent">Which scent?</label>
-      <select id="enquiry-scent" value={scent} onChange={(event) => setScent(event.target.value)}>
-        <option value="">General enquiry</option>
-        {perfumes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select>
-      <label htmlFor="enquiry-message">Your message <span>(optional)</span></label>
-      <textarea id="enquiry-message" rows={3} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ask about a scent, availability, or gifting…" />
-      <button className="button button--light" type="submit">Copy enquiry <span aria-hidden="true">↗</span></button>
-      <p className="enquiry-status" role="status">{status}</p>
+      <div className="form-field">
+        <label htmlFor="enquiry-scent">Perfume</label>
+        <select id="enquiry-scent" value={scent} onChange={(event) => { setScent(event.target.value); clearFeedback(); }}>
+          <option value="">General enquiry</option>
+          {perfumes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        </select>
+      </div>
+      <div className="form-field">
+        <label htmlFor="enquiry-message">Message <span>Optional</span></label>
+        <textarea id="enquiry-message" rows={4} value={message} onChange={(event) => { setMessage(event.target.value); clearFeedback(); }} placeholder="How can we help?" />
+      </div>
+      <div className="enquiry-actions">
+        <button className="button button--primary" type="submit"><Icon name={copied ? "check" : "copy"} />{copied ? "Copied" : "Copy enquiry"}</button>
+        <p className="enquiry-status" role="status">{status}</p>
+      </div>
       {draft && <textarea className="enquiry-draft" readOnly value={draft} aria-label="Enquiry to copy" onFocus={(event) => event.currentTarget.select()} />}
     </form>
   );

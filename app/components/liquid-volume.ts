@@ -5,8 +5,8 @@ import { createLiquidSplash } from "./liquid-splash";
 const radius = .771;
 const floor = .407;
 const wallFloor = .548;
-const fillHeight = .86;
-const wallTravel = fillHeight - wallFloor - .008;
+const fillHeight = 2.07;
+const wallTravel = .32;
 const effectiveGravity = 238;
 
 // The opaque refraction pass and the liquid volume share the same light field.
@@ -15,7 +15,9 @@ export const studioBackplate = `
     float glow = exp(-length(point * vec2(1.25, .37)) * .77);
     float stripOffset = (point.x + 1.4) * 2.2;
     float strip = exp(-stripOffset * stripOffset);
-    return vec3(.011) + glow * tint * .82 + strip * .064;
+    float bounceOffset = (point.y + 1.65 + .12 * point.x) * 2.4;
+    float bounce = exp(-bounceOffset * bounceOffset);
+    return vec3(.011) + glow * tint * .82 + strip * .088 + bounce * vec3(.18, .17, .15);
   }
 `;
 
@@ -68,7 +70,8 @@ function advance(mode: Mode, target: number, dt: number, frequency: number, damp
 const mode = (): Mode => ({ value: 0, velocity: 0 });
 
 function cavity() {
-  const points = [[0, floor], [.59, floor], [.7, .437], [.756, .51], [radius, wallFloor], [radius, fillHeight]];
+  const points = [[0, floor], [.59, floor], [.7, .437], [.756, .51], [radius, wallFloor]];
+  for (let i = 1; i <= 16; i++) points.push([radius, wallFloor + (fillHeight - wallFloor) * i / 16]);
   // Cluster the last few rings near the wall to resolve the capillary curve.
   for (const r of [.766, .757, .743, .72, .69, .64, .56, .45, .32, .16, 0]) points.push([r, fillHeight]);
   const geometry = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 80);
@@ -97,7 +100,8 @@ function liquidOptics(perfume: Perfume) {
   };
 }
 
-export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, cavityOffset: number) {
+export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, cavityOffset: number,
+  studio: THREE.CubeTexture, tubePoints: THREE.Vector3[]) {
   const tone = liquidOptics(initial);
   let targetTone = tone;
   const material = new THREE.ShaderMaterial({
@@ -114,6 +118,8 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       scattering: { value: tone.scatter.clone() },
       opacity: { value: tone.opacity },
       tint: { value: studioTint },
+      studio: { value: studio },
+      tubePoints: { value: tubePoints },
     },
     vertexShader: `
       attribute float surface;
@@ -123,7 +129,13 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       ${freeSurface}
       void main() {
         localPoint = position;
-        localPoint.y = mix(position.y, surfaceHeight(position.xz), surface);
+        float heightFraction = clamp((position.y - ${wallFloor}) / ${fillHeight - wallFloor}, 0., 1.);
+        // Fit each ring to the inside of the rounded shoulder as the contact line moves.
+        for (int i = 0; i < 3; i++) {
+          localPoint.y = position.y + heightFraction * (surfaceHeight(localPoint.xz) - ${fillHeight});
+          float shoulder = clamp((localPoint.y - 1.965) / .72, 0., 1.);
+          localPoint.xz = position.xz * (.26 + (${radius} - .26) * sqrt(1. - shoulder * shoulder)) / ${radius};
+        }
         waterline = surface;
         worldPoint = (modelMatrix * vec4(localPoint, 1.)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(worldPoint, 1.);
@@ -136,6 +148,8 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       uniform vec3 scattering;
       uniform float opacity;
       uniform vec3 tint;
+      uniform samplerCube studio;
+      uniform vec3 tubePoints[7];
       varying vec3 localPoint;
       varying vec3 worldPoint;
       varying float waterline;
@@ -166,38 +180,55 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
         return distance;
       }
 
+      // Trace the submerged dip tube along the refracted viewing ray.
+      float tubeCoverage(vec3 entry, vec3 ray, float path) {
+        float nearest = 1.;
+        for (int i = 0; i < 6; i++) {
+          vec3 segment = tubePoints[i+1] - tubePoints[i];
+          vec3 offset = entry - tubePoints[i];
+          float projection = dot(segment, ray);
+          float t = clamp((dot(segment, offset) - projection * dot(ray, offset)) /
+            max(.00001, dot(segment, segment) - projection * projection), 0., 1.);
+          vec3 toTube = segment * t - offset;
+          nearest = min(nearest, length(toTube - ray * clamp(dot(ray, toTube), 0., path)));
+        }
+        return 1. - smoothstep(.015, .024, nearest);
+      }
+
       void main() {
         vec3 incoming = normalize(localPoint - localCamera);
         vec3 normal = normalize(cross(dFdx(localPoint), dFdy(localPoint)));
-        // The wall is already inside the glass. The open surface bends light more.
         float top = smoothstep(.99, 1., waterline);
+        float shoulder = clamp((localPoint.y - 1.965) / .72, 0., .997);
+        vec2 outward = localPoint.xz / max(length(localPoint.xz), .0001);
+        float wallTilt = (.771 - .26) * shoulder / (.72 * sqrt(1. - shoulder * shoulder));
+        vec3 wallNormal = normalize(vec3(outward.x, wallTilt, outward.y) + vec3(0., .00001, 0.));
+        normal = mix(normal, wallNormal, smoothstep(.43, .55, localPoint.y));
         vec2 gradient = surfaceGradient(localPoint.xz);
         normal = normalize(mix(normal, normalize(vec3(-gradient.x, 1., -gradient.y)), top));
         if (dot(normal, incoming) > 0.) normal = -normal;
-        float eta = mix(1.46 / 1.49, 1. / 1.46, top);
+        float eta = 1. / 1.36;
         vec3 ray = refract(incoming, normal, eta);
         float path = liquidPath(localPoint, ray);
         vec3 exitPoint = worldPoint + worldBasis * ray * path;
         vec3 worldRay = worldBasis * ray;
         vec2 backplate = exitPoint.xy + worldRay.xy * clamp((-3. - exitPoint.z) / min(worldRay.z, -.15), 0., 5.5);
         vec3 transmission = exp(-absorption * path);
-        vec3 color = studioLight(backplate, tint) * transmission;
+        float tube = tubeCoverage(localPoint, ray, path);
+        vec3 color = mix(studioLight(backplate, tint), vec3(.26, .29, .28), tube * .55) * transmission;
         color += scattering * (1. - exp(-path * 1.9));
 
         // Soft studio reflections concentrate at grazing angles and at the lip.
         vec3 reflected = worldBasis * reflect(incoming, normal);
         float cosView = clamp(-dot(incoming, normal), 0., 1.);
         float fresnel = mix(.001, .035, top) + mix(.25, .81, top) * pow(1. - cosView, 5.);
-        vec2 keyOffset = reflected.xy - vec2(-.47, .32);
-        vec2 rimOffset = reflected.xy - vec2(.55, .2);
-        float key = exp(-dot(keyOffset * keyOffset, vec2(18., 2.8))) * smoothstep(-.18, .18, reflected.z);
-        float rim = exp(-dot(rimOffset * rimOffset, vec2(70., 2.))) * smoothstep(-.2, .15, reflected.z);
-        float surfaceEdge = smoothstep(.972, 1., length(localPoint.xz) / ${radius}) * smoothstep(.94, 1., waterline);
-        color = color * (1. - fresnel) + fresnel * (vec3(.08) + .85 * key + vec3(.29, .44, .62) * rim);
-        color += top * (.021 + .079 * key + .048 * rim);
-        color += surfaceEdge * vec3(.14, .15, .16) * (.56 + .38 * key + .29 * rim);
+        vec3 reflection = textureCube(studio, reflected).rgb;
+        float contactRadius = .26 + (${radius} - .26) * sqrt(1. - shoulder * shoulder);
+        float surfaceEdge = smoothstep(.97, 1., length(localPoint.xz) / contactRadius) * smoothstep(.94, 1., waterline);
+        color = mix(color, reflection, fresnel);
+        color += surfaceEdge * (.055 + .14 * reflection);
         float coverage = mix(.24, opacity, smoothstep(0., .85, path));
-        gl_FragColor = vec4(color, clamp(coverage + .17 * top + .23 * fresnel + .13 * surfaceEdge, 0., 1.));
+        gl_FragColor = vec4(color, clamp(coverage + .17 * top + .23 * fresnel + .13 * surfaceEdge + .45 * tube, 0., 1.));
       }
     `,
   });
@@ -241,7 +272,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
   let launchCooldown = 0;
   let flickStrength = 0;
   let seeded = false;
-  const spray = createLiquidSplash(radius, (x, z) => {
+  const spray = createLiquidSplash(radius, studio, (x, z) => {
     const unitX = x / radius;
     const unitZ = z / radius;
     const r2 = unitX ** 2 + unitZ ** 2;
@@ -328,7 +359,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       visibleRipple.set(returnCrosswise.value, returnLengthwise.value).clampLength(0, .085);
       bowl = THREE.MathUtils.clamp(spinBowl.value, -.02, .09);
       rebound = THREE.MathUtils.clamp(ringWave.value, -.023, .062);
-      crest = THREE.MathUtils.clamp(breakingWave.value, 0, .48);
+      crest = THREE.MathUtils.clamp(breakingWave.value, 0, .25);
       // The localized crest rises high while its shallow offset preserves the mean fill level.
       const travel = visibleSlope.length() * radius + visibleRipple.length() + Math.abs(bowl) / 2 + Math.abs(rebound);
       const scale = Math.min(1, (wallTravel - crest / 16) / Math.max(travel, 1e-7));

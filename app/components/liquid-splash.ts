@@ -3,9 +3,37 @@ import * as THREE from "three";
 const maxDrops = 32;
 const vertical = new THREE.Vector3(0, 1, 0);
 
-export function createLiquidSplash(radius: number, surfaceHeight: (x: number, z: number) => number) {
-  const material = new THREE.MeshPhysicalMaterial({ color: "#a1aeaa", metalness: .25, roughness: .14, clearcoat: .65 });
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 7), material, maxDrops);
+export function createLiquidSplash(radius: number, studio: THREE.CubeTexture, surfaceHeight: (x: number, z: number) => number) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { studio: { value: studio }, tint: { value: new THREE.Color() } },
+    vertexShader: `
+      varying vec3 worldPoint;
+      varying vec3 worldNormal;
+      void main() {
+        mat4 transform = modelMatrix * instanceMatrix;
+        worldPoint = (transform * vec4(position, 1.)).xyz;
+        mat3 basis = mat3(transform);
+        vec3 scaleSquared = vec3(dot(basis[0], basis[0]), dot(basis[1], basis[1]), dot(basis[2], basis[2]));
+        worldNormal = normalize(basis * (normal / scaleSquared));
+        gl_Position = projectionMatrix * viewMatrix * vec4(worldPoint, 1.);
+      }`,
+    fragmentShader: `
+      uniform samplerCube studio;
+      uniform vec3 tint;
+      varying vec3 worldPoint;
+      varying vec3 worldNormal;
+      void main() {
+        vec3 ray = normalize(worldPoint - cameraPosition);
+        vec3 n = normalize(worldNormal);
+        vec3 internalRay = refract(ray, n, 1. / 1.36);
+        vec3 exitNormal = normalize(n - 2. * dot(n, internalRay) * internalRay);
+        vec3 exitRay = refract(internalRay, -exitNormal, 1.36);
+        float fresnel = .023 + .977 * pow(1. - clamp(-dot(ray, n), 0., 1.), 5.);
+        vec3 through = textureCube(studio, exitRay).rgb * mix(vec3(1.), tint, .28);
+        gl_FragColor = vec4(mix(through, textureCube(studio, reflect(ray, n)).rgb, fresnel), .46 + .54 * fresnel);
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), material, maxDrops);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
   mesh.count = 0;
@@ -49,13 +77,15 @@ export function createLiquidSplash(radius: number, surfaceHeight: (x: number, z:
         drop.position.set(startX, surfaceHeight(startX, startZ) + drop.size + .014, startZ);
         const inward = 1.15 + .68 * variation;
         const sideways = .38 * Math.cos(phase + i * 4.432);
-        drop.velocity.set(-x * inward - z * sideways, 4.7 + strength * (4.15 + 1.9 * variation), -z * inward + x * sideways);
+        const headroom = Math.max(.035, 2.68 - drop.position.y - drop.size);
+        const lift = Math.sqrt(2 * 39 * headroom) * (.55 + strength * (.36 + .24 * variation));
+        drop.velocity.set(-x * inward - z * sideways, lift, -z * inward + x * sideways);
       }
       phase += 2.39996;
     },
     update(up: THREE.Vector3, dt: number, tint: THREE.Color) {
       if (!active) { mesh.count = 0; return; }
-      material.color.copy(tint);
+      material.uniforms.tint.value.copy(tint);
       acceleration.copy(up).normalize().multiplyScalar(-39);
       const steps = Math.max(1, Math.ceil(dt * 120));
       const step = dt / steps;

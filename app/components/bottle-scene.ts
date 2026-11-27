@@ -109,7 +109,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     return light;
   });
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(studio, .035, .1, 50, { size: 128 });
+  const studioCube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
+  new THREE.CubeCamera(.1, 50, studioCube).update(renderer, studio);
+  const environment = pmrem.fromCubemap(studioCube.texture);
   panels.forEach((panel) => { panel.geometry.dispose(); panel.material.dispose(); });
   pmrem.dispose();
   scene.environment = environment.texture;
@@ -144,6 +146,12 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     envMapIntensity: 1.42, premultipliedAlpha: true,
   });
   glass.onBeforeCompile = (shader) => {
+    shader.vertexShader = "varying float glassHeight;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\nglassHeight = position.y;");
+    shader.fragmentShader = "varying float glassHeight;\n" + shader.fragmentShader.replace(
+      "#include <transmission_fragment>",
+      THREE.ShaderChunk.transmission_fragment.replace("material.thickness = thickness;",
+        "material.thickness = mix(.36, thickness, smoothstep(.16, .51, glassHeight));"));
     // Preserve specular reflections on the transparent shell when it composites over the page.
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       #include <opaque_fragment>
@@ -170,15 +178,13 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.add(bottle);
   components.add(lathe(bodyProfile, glass));
 
-  const liquid = createLiquidVolume(initial, backdropTint, components.position.y);
-  components.add(liquid.mesh, liquid.droplets);
-  components.add(lathe([[.764, .265], [.805, .285], [.829, .306], [.831, .326], [.814, .35], [.775, .365]], glass));
-
   const innerTube = new THREE.MeshStandardMaterial({ color: "#a8b2ae", metalness: .16, roughness: .3 });
   const tubePath = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 2.8, 0), new THREE.Vector3(.012, 2.1, .012),
     new THREE.Vector3(.05, 1.1, .04), new THREE.Vector3(.28, .47, .12),
   ]);
+  const liquid = createLiquidVolume(initial, backdropTint, components.position.y, studioCube.texture, tubePath.getPoints(6));
+  components.add(liquid.mesh, liquid.droplets);
   components.add(new THREE.Mesh(new THREE.TubeGeometry(tubePath, 42, .022, 9, false), innerTube));
   const valve = new THREE.Mesh(new THREE.CylinderGeometry(.068, .052, .255, 32), innerTube);
   valve.position.y = 2.65;
@@ -356,6 +362,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       label.texture.dispose();
       brush.dispose();
       environment.dispose();
+      studioCube.dispose();
+      liquid.droplets.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

@@ -42,7 +42,8 @@ export default function Home() {
 
       <section className="about section" id="about" aria-labelledby="about-title">
         <div className="container about-copy">
-          <h2 id="about-title">The studio.</h2>
+          <p className="eyebrow">The studio</p>
+          <h2 id="about-title">The care of a lab.<br /><em>The warmth of a gift.</em></h2>
           <p>Since 2024, Crescents Lab has blended small-batch eau de parfum with the care that goes into choosing a gift.</p>
           <a className="text-link" href="#guide">Get to know the notes <Icon name="arrow" /></a>
         </div>
@@ -50,7 +51,7 @@ export default function Home() {
 
       <section className="guide section" id="guide" aria-labelledby="guide-title">
         <div className="container guide-grid">
-          <div><h2 id="guide-title">From first spray<br />to drydown.</h2><p>See how a fragrance changes as it settles.</p></div>
+          <div><p className="eyebrow">Scent notes</p><h2 id="guide-title">From first spray<br />to drydown.</h2><p>See how a fragrance changes as it settles.</p></div>
           <div className="guide-steps">
             {scentStages.map(({ stage, label, description }) => (
               <details className={`catalog-note-preview--${stage}`} key={stage} name="fragrance-notes" open={stage === "top"}>
@@ -64,7 +65,7 @@ export default function Home() {
 
       <section className="contact section" id="contact" aria-labelledby="contact-title">
         <div className="container contact-grid">
-          <div><h2 id="contact-title">Perfume enquiries</h2><p>Ask about a perfume, availability, or choosing a gift. Copy your enquiry to share it with Crescents Lab.</p></div>
+          <div><p className="eyebrow">Contact</p><h2 id="contact-title">Let’s talk scents.</h2><p>Ask about a perfume, availability, or choosing a gift.</p></div>
           <Enquiry chapters={catalogChapters.map(({ id, title, perfumes }) => ({
             id,
             title,

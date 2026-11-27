@@ -3,8 +3,10 @@ import type { Perfume } from "../perfumes";
 
 const radius = .771;
 const floor = .407;
-const fillHeight = .885;
-const maximumSlope = .43;
+const wallFloor = .548;
+const fillHeight = .86;
+const wallTravel = fillHeight - wallFloor - .008;
+const effectiveGravity = 238;
 
 // The opaque refraction pass and the liquid volume share the same light field.
 export const studioBackplate = `
@@ -12,7 +14,7 @@ export const studioBackplate = `
     float glow = exp(-length(point * vec2(1.25, .37)) * .77);
     float stripOffset = (point.x + 1.4) * 2.2;
     float strip = exp(-stripOffset * stripOffset);
-    return vec3(.013, .017, .023) + glow * tint * .74 + strip * .08;
+    return vec3(.011) + glow * tint * .82 + strip * .064;
   }
 `;
 
@@ -20,13 +22,22 @@ const freeSurface = `
   uniform vec2 slope;
   uniform vec2 ripple;
   uniform float bowl;
+  uniform float rebound;
   float surfaceHeight(vec2 point) {
     vec2 unitPoint = point / ${radius};
     float r2 = dot(unitPoint, unitPoint);
     // Each dynamic term averages to zero across the circular cross section.
     float wave = dot(ripple, unitPoint) * (1.65 * r2 - .65);
-    float meniscus = .021 * (exp(-21. * max(1. - r2, 0.)) - 1. / 21.);
-    return ${fillHeight} + dot(slope, point) + wave + bowl * (r2 - .5) + meniscus;
+    float ring = rebound * (6. * r2 * (r2 - 1.) + 1.);
+    float meniscus = .016 * (exp(-23. * max(1. - r2, 0.)) - 1. / 23.);
+    return ${fillHeight} + dot(slope, point) + wave + bowl * (r2 - .5) + ring + meniscus;
+  }
+  vec2 surfaceGradient(vec2 point) {
+    vec2 unitPoint = point / ${radius};
+    float r2 = dot(unitPoint, unitPoint);
+    float radial = 3.3 * dot(ripple, unitPoint) + 2. * bowl + rebound * (24. * r2 - 12.);
+    radial += .736 * exp(-23. * max(1. - r2, 0.));
+    return slope + (ripple * (1.65 * r2 - .65) + radial * unitPoint) / ${radius};
   }
 `;
 
@@ -50,7 +61,7 @@ function advance(mode: Mode, target: number, dt: number, frequency: number, damp
 const mode = (): Mode => ({ value: 0, velocity: 0 });
 
 function cavity() {
-  const points = [[0, floor], [.59, floor], [.7, .437], [.756, .51], [radius, .548], [radius, fillHeight]];
+  const points = [[0, floor], [.59, floor], [.7, .437], [.756, .51], [radius, wallFloor], [radius, fillHeight]];
   // Cluster the last few rings near the wall to resolve the capillary curve.
   for (const r of [.766, .757, .743, .72, .69, .64, .56, .45, .32, .16, 0]) points.push([r, fillHeight]);
   const geometry = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 80);
@@ -65,13 +76,15 @@ function liquidOptics(perfume: Perfume) {
   if (perfume.tone === "amber") {
     const color = new THREE.Color(perfume.liquid);
     return {
-      absorption: new THREE.Vector3(-Math.log(color.r) * .45, -Math.log(color.g) * .62, -Math.log(color.b) * .75),
-      scatter: new THREE.Color("#d99947").multiplyScalar(.15),
+      absorption: new THREE.Vector3(-Math.log(color.r) * .41, -Math.log(color.g) * .52, -Math.log(color.b) * .62),
+      scatter: new THREE.Color("#d99947").multiplyScalar(.105),
+      opacity: .78,
     };
   }
   return {
-    absorption: new THREE.Vector3(.135, .085, .105),
-    scatter: new THREE.Color("#afbfca").multiplyScalar(.023),
+    absorption: new THREE.Vector3(.04, .053, .074),
+    scatter: new THREE.Color("#eee6b8").multiplyScalar(.016),
+    opacity: .47,
   };
 }
 
@@ -83,10 +96,12 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       slope: { value: new THREE.Vector2() },
       ripple: { value: new THREE.Vector2() },
       bowl: { value: 0 },
+      rebound: { value: 0 },
       localCamera: { value: new THREE.Vector3() },
       worldBasis: { value: new THREE.Matrix3() },
       absorption: { value: tone.absorption.clone() },
       scattering: { value: tone.scatter.clone() },
+      opacity: { value: tone.opacity },
       tint: { value: studioTint },
     },
     vertexShader: `
@@ -108,6 +123,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       uniform mat3 worldBasis;
       uniform vec3 absorption;
       uniform vec3 scattering;
+      uniform float opacity;
       uniform vec3 tint;
       varying vec3 localPoint;
       varying vec3 worldPoint;
@@ -122,18 +138,32 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
         float c = dot(entry.xz, entry.xz) - ${radius * radius};
         float distanceToWall = (-b + sqrt(max(b * b - a * c, 0.))) / a;
         float distanceToFloor = ray.y < -.001 ? (${floor} - entry.y) / ray.y : 10.;
-        float rise = ray.y - dot(slope, ray.xz);
-        float distanceToTop = rise > .001 ? (surfaceHeight(entry.xz) - entry.y) / rise : 10.;
-        return clamp(min(distanceToWall, min(distanceToFloor, distanceToTop)), 0., 1.9);
+        float distance = clamp(min(distanceToWall, distanceToFloor), 0., 1.9);
+        vec3 exitPoint = entry + ray * distance;
+        // Find the exit through the curved free surface when it comes before the wall.
+        if (exitPoint.y > surfaceHeight(exitPoint.xz) + .0005) {
+          float low = 0.;
+          float high = distance;
+          for (int i = 0; i < 5; i++) {
+            float middle = .5 * (low + high);
+            vec3 point = entry + ray * middle;
+            if (point.y > surfaceHeight(point.xz)) high = middle;
+            else low = middle;
+          }
+          distance = .5 * (low + high);
+        }
+        return distance;
       }
 
       void main() {
         vec3 incoming = normalize(localPoint - localCamera);
         vec3 normal = normalize(cross(dFdx(localPoint), dFdy(localPoint)));
-        if (dot(normal, incoming) > 0.) normal = -normal;
         // The wall is already inside the glass. The open surface bends light more.
         float top = smoothstep(.99, 1., waterline);
-        float eta = mix(1.37 / 1.48, 1. / 1.37, top);
+        vec2 gradient = surfaceGradient(localPoint.xz);
+        normal = normalize(mix(normal, normalize(vec3(-gradient.x, 1., -gradient.y)), top));
+        if (dot(normal, incoming) > 0.) normal = -normal;
+        float eta = mix(1.46 / 1.49, 1. / 1.46, top);
         vec3 ray = refract(incoming, normal, eta);
         float path = liquidPath(localPoint, ray);
         vec3 exitPoint = worldPoint + worldBasis * ray * path;
@@ -146,16 +176,17 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
         // Soft studio reflections concentrate at grazing angles and at the lip.
         vec3 reflected = worldBasis * reflect(incoming, normal);
         float cosView = clamp(-dot(incoming, normal), 0., 1.);
-        float fresnel = .024 + .58 * pow(1. - cosView, 5.);
+        float fresnel = mix(.001, .035, top) + mix(.25, .81, top) * pow(1. - cosView, 5.);
         vec2 keyOffset = reflected.xy - vec2(-.47, .32);
         vec2 rimOffset = reflected.xy - vec2(.55, .2);
         float key = exp(-dot(keyOffset * keyOffset, vec2(18., 2.8))) * smoothstep(-.18, .18, reflected.z);
         float rim = exp(-dot(rimOffset * rimOffset, vec2(70., 2.))) * smoothstep(-.2, .15, reflected.z);
         float surfaceEdge = smoothstep(.972, 1., length(localPoint.xz) / ${radius}) * smoothstep(.94, 1., waterline);
         color = color * (1. - fresnel) + fresnel * (vec3(.08) + .85 * key + vec3(.29, .44, .62) * rim);
-        color += top * (.008 + .033 * key + .017 * rim);
-        color += surfaceEdge * vec3(.102, .111, .122) * (.37 + .36 * key + .32 * rim);
-        gl_FragColor = vec4(color, 1.);
+        color += top * (.021 + .079 * key + .048 * rim);
+        color += surfaceEdge * vec3(.14, .15, .16) * (.56 + .38 * key + .29 * rim);
+        float coverage = mix(.42, opacity, smoothstep(0., .85, path));
+        gl_FragColor = vec4(color, clamp(coverage + .17 * top + .23 * fresnel + .13 * surfaceEdge, 0., 1.));
       }
     `,
   });
@@ -171,63 +202,90 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
   const returnCrosswise = mode();
   const returnLengthwise = mode();
   const spinBowl = mode();
+  const ringWave = mode();
+  const modes = [crosswise, lengthwise, returnCrosswise, returnLengthwise, spinBowl, ringWave];
   const inverse = new THREE.Quaternion();
+  const previousRotation = new THREE.Quaternion();
+  const frameRotation = new THREE.Quaternion();
   const up = new THREE.Vector3();
   const targetSlope = new THREE.Vector2();
+  const visibleSlope = material.uniforms.slope.value;
+  const visibleRipple = material.uniforms.ripple.value;
   const center = new THREE.Vector3();
-  const lastCenter = new THREE.Vector3();
-  const centerVelocity = new THREE.Vector3();
-  const lastVelocity = new THREE.Vector3();
-  const acceleration = new THREE.Vector3();
-  const impulse = new THREE.Vector3();
-  let lastYaw: number | undefined;
-  let rotationSpeed = 0;
+  const angularVelocity = new THREE.Vector3();
+  const lastAngularVelocity = new THREE.Vector3();
+  const angularAcceleration = new THREE.Vector3();
+  const naturalAcceleration = new THREE.Vector3();
+  const tangentialAcceleration = new THREE.Vector3();
+  const centripetalAcceleration = new THREE.Vector3();
+  const localSpin = new THREE.Vector3();
+  let seeded = false;
 
   return {
     mesh,
     setPerfume(perfume: Perfume) { targetTone = liquidOptics(perfume); },
-    update(rotation: THREE.Quaternion, yaw: number, dt: number, still: boolean) {
+    update(rotation: THREE.Quaternion, dt: number, still: boolean) {
       inverse.copy(rotation).invert();
-      center.set(0, fillHeight + cavityOffset, 0).applyQuaternion(rotation);
-      const reseed = still || lastYaw === undefined;
-      const step = Math.max(dt, .008);
+      const reseed = still || !seeded;
       if (reseed) {
-        acceleration.set(0, 0, 0);
-        lastVelocity.set(0, 0, 0);
+        angularVelocity.set(0, 0, 0);
+        naturalAcceleration.set(0, 0, 0);
       } else {
-        // The cavity is below the model's pivot. A flick accelerates its
-        // center sideways, so the free surface follows effective gravity.
-        centerVelocity.subVectors(center, lastCenter).multiplyScalar(1 / step);
-        impulse.subVectors(centerVelocity, lastVelocity).multiplyScalar(1 / step).clampLength(0, 90);
-        acceleration.lerp(impulse, 1 - Math.exp(-18 * dt));
-        lastVelocity.copy(centerVelocity);
+        const step = Math.max(dt, .004);
+        frameRotation.copy(previousRotation).invert().premultiply(rotation);
+        angularVelocity.set(frameRotation.x, frameRotation.y, frameRotation.z);
+        const halfSine = angularVelocity.length();
+        // Quaternion deltas track both drag axes and remain continuous across full turns.
+        const angularScale = 2 * Math.atan2(halfSine, Math.abs(frameRotation.w)) / (Math.max(halfSine, 1e-7) * step);
+        angularVelocity.multiplyScalar(frameRotation.w < 0 ? -angularScale : angularScale).clampLength(0, 16);
+        angularVelocity.lerp(lastAngularVelocity, Math.exp(-29 * dt));
+        angularAcceleration.subVectors(angularVelocity, lastAngularVelocity).multiplyScalar(1 / step).clampLength(0, 155);
+
+        center.set(0, (fillHeight + floor) * .5 + cavityOffset, 0).applyQuaternion(rotation);
+        tangentialAcceleration.crossVectors(angularAcceleration, center);
+        centripetalAcceleration.crossVectors(angularVelocity, center).crossVectors(angularVelocity, centripetalAcceleration);
+        tangentialAcceleration.add(centripetalAcceleration).clampLength(0, 110);
+        naturalAcceleration.lerp(tangentialAcceleration, 1 - Math.exp(-22 * dt));
       }
-      lastCenter.copy(center);
-      up.set(0, 1, 0).addScaledVector(acceleration, 1 / 360).applyQuaternion(inverse);
-      targetSlope.set(-up.x / up.y, -up.z / up.y).clampLength(0, maximumSlope);
+      previousRotation.copy(rotation);
+      lastAngularVelocity.copy(angularVelocity);
+      seeded = true;
+      up.set(0, effectiveGravity, 0).add(naturalAcceleration).applyQuaternion(inverse);
+      const vertical = Math.max(up.y, effectiveGravity * .35);
+      targetSlope.set(-up.x / vertical, -up.z / vertical).clampLength(0, wallTravel / radius);
       if (reseed) {
+        for (const component of modes) component.value = component.velocity = 0;
         crosswise.value = targetSlope.x;
         lengthwise.value = targetSlope.y;
-        for (const component of [crosswise, lengthwise, returnCrosswise, returnLengthwise, spinBowl]) {
-          component.velocity = 0;
-        }
-        returnCrosswise.value = returnLengthwise.value = spinBowl.value = rotationSpeed = 0;
       } else {
-        const speed = THREE.MathUtils.clamp((yaw - (lastYaw ?? yaw)) / step, -10, 10);
-        rotationSpeed += (speed - rotationSpeed) * (1 - Math.exp(-13 * dt));
-        advance(crosswise, targetSlope.x, dt, 14, .34);
-        advance(lengthwise, targetSlope.y, dt, 14, .34);
-        advance(returnCrosswise, (crosswise.value - targetSlope.x) * .073, dt, 23, .44);
-        advance(returnLengthwise, (lengthwise.value - targetSlope.y) * .073, dt, 23, .44);
-        advance(spinBowl, .042 * Math.min(rotationSpeed * rotationSpeed / 72, 1), dt, 19, .57);
+        advance(crosswise, targetSlope.x, dt, 12.8, .235);
+        advance(lengthwise, targetSlope.y, dt, 12.8, .235);
+        advance(returnCrosswise, -.15 * (targetSlope.x - crosswise.value) - .016 * crosswise.velocity, dt, 22, .32);
+        advance(returnLengthwise, -.15 * (targetSlope.y - lengthwise.value) - .016 * lengthwise.velocity, dt, 22, .32);
+        localSpin.copy(angularVelocity).applyQuaternion(inverse);
+        advance(spinBowl, .079 * Math.min(localSpin.y ** 2 / 74, 1), dt, 15, .4);
+        const wallSpeed = Math.hypot(crosswise.velocity, lengthwise.velocity);
+        const radialKick = .038 * Math.min(wallSpeed / 4.4, 1) - spinBowl.velocity * .018;
+        advance(ringWave, radialKick, dt, 29, .32);
       }
-      lastYaw = yaw;
-      material.uniforms.slope.value.set(crosswise.value, lengthwise.value).clampLength(0, maximumSlope);
-      material.uniforms.ripple.value.set(returnCrosswise.value, returnLengthwise.value).clampLength(0, .022);
-      material.uniforms.bowl.value = spinBowl.value;
+
+      visibleSlope.set(crosswise.value, lengthwise.value);
+      visibleRipple.set(returnCrosswise.value, returnLengthwise.value).clampLength(0, .054);
+      let bowl = THREE.MathUtils.clamp(spinBowl.value, -.02, .09);
+      let rebound = THREE.MathUtils.clamp(ringWave.value, -.018, .042);
+      // Scale the whole surface at the wall limit so crests and troughs still balance.
+      const travel = visibleSlope.length() * radius + visibleRipple.length() + Math.abs(bowl) / 2 + Math.abs(rebound);
+      const scale = Math.min(1, wallTravel / Math.max(travel, 1e-7));
+      visibleSlope.multiplyScalar(scale);
+      visibleRipple.multiplyScalar(scale);
+      bowl *= scale;
+      rebound *= scale;
+      material.uniforms.bowl.value = bowl;
+      material.uniforms.rebound.value = rebound;
       const blend = still ? 1 : 1 - Math.exp(-10 * dt);
       material.uniforms.absorption.value.lerp(targetTone.absorption, blend);
       material.uniforms.scattering.value.lerp(targetTone.scatter, blend);
+      material.uniforms.opacity.value = THREE.MathUtils.lerp(material.uniforms.opacity.value, targetTone.opacity, blend);
     },
     setView(camera: THREE.Camera) {
       mesh.updateWorldMatrix(true, false);

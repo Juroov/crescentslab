@@ -20,7 +20,7 @@ const ingredients = [
 
 const detailImages = { citrus: "/images/mandarin-half.webp", amber: "/images/vanilla-blossom.webp" };
 
-type Drag = { x: number; y: number; time: number; pointer: number; velocity: number };
+type Drag = { x: number; y: number; time: number; pointer: number; yawSpeed: number; pitchSpeed: number };
 
 export function Hero() {
   const [active, setActive] = useState(0);
@@ -90,7 +90,8 @@ export function Hero() {
       controller.current?.drag(dx * .012, dy * .006);
       drag.current = {
         x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId,
-        velocity: state.velocity * .28 + (dx / elapsed) * 8.64,
+        yawSpeed: state.yawSpeed * .28 + (dx / elapsed) * 8.64,
+        pitchSpeed: state.pitchSpeed * .28 + (dy / elapsed) * 4.32,
       };
       return;
     }
@@ -105,8 +106,8 @@ export function Hero() {
     const state = drag.current;
     if (state?.pointer !== event.pointerId) return;
     drag.current = null;
-    const velocity = momentum && event.timeStamp - state.time < 100 ? state.velocity : 0;
-    controller.current?.endDrag(velocity);
+    const carryVelocity = momentum && event.timeStamp - state.time < 100;
+    controller.current?.endDrag(carryVelocity ? state.yawSpeed : 0, carryVelocity ? state.pitchSpeed : 0);
   }
 
   function stepPerfume(direction: number) {
@@ -140,7 +141,7 @@ export function Hero() {
             onPointerMove={move} onPointerLeave={() => controller.current?.hover(0, 0)}
             onPointerDown={(event) => {
               if (!ready || event.button !== 0 || drag.current) return;
-              drag.current = { x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId, velocity: 0 };
+              drag.current = { x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId, yawSpeed: 0, pitchSpeed: 0 };
               controller.current?.beginDrag();
               event.currentTarget.setPointerCapture(event.pointerId);
             }}

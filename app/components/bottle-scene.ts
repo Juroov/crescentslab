@@ -83,7 +83,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.transmissionResolutionScale = .7;
+  renderer.transmissionResolutionScale = .85;
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
 
@@ -95,10 +95,11 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const studio = new THREE.Scene();
   studio.background = new THREE.Color("#373635");
   const softboxes = [
-    { x: -3.5, y: 1.4, z: 2.7, w: 1.8, h: 6, color: new THREE.Color(4.8, 4.3, 3.95) },
-    { x: 3.2, y: 1.4, z: 1.9, w: .72, h: 5, color: new THREE.Color(2.4, 3.15, 4.75) },
+    { x: -3.5, y: 1.4, z: 2.7, w: 1.15, h: 6, color: new THREE.Color(4.65, 4.4, 4.1) },
+    { x: 3.2, y: 1.4, z: 1.9, w: .53, h: 5, color: new THREE.Color(3.65, 3.8, 4.15) },
     { x: -.4, y: 5.6, z: 1.5, w: 3.2, h: 2, color: new THREE.Color(1.8, 1.8, 1.8) },
     { x: 1.9, y: -.2, z: -3.2, w: 2, h: 4.8, color: new THREE.Color(1.4, 1.3, 1.1) },
+    { x: -.65, y: -3.2, z: 1.5, w: 3.6, h: .85, color: new THREE.Color(2.6, 2.5, 2.4) },
   ];
   const panels = softboxes.map(({ x, y, z, w, h, color }) => {
     const light = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
@@ -114,9 +115,8 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.environment = environment.texture;
   scene.environmentIntensity = 1;
 
-  // Three clears its refraction buffer to white for an alpha canvas. A studio
-  // backplate in that pass gives clear glass a dark surface to refract.
-  const backdropColors = { citrus: "#62686d", amber: "#766857" };
+  // The backplate supplies bending light while leaving the page visible through the glass.
+  const backdropColors = { citrus: "#454542", amber: "#55483d" };
   const backdropTint = new THREE.Color(backdropColors[initial.tone]);
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
     depthWrite: false,
@@ -124,7 +124,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     vertexShader: "varying vec2 point; void main() { point = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `varying vec2 point; uniform vec3 tint;
       ${studioBackplate}
-      void main() { gl_FragColor = vec4(studioLight(point, tint), 1.); }`,
+      void main() { gl_FragColor = vec4(studioLight(point, tint), .38); }`,
   }));
   backdrop.position.z = -3;
   backdrop.renderOrder = -1;
@@ -134,14 +134,14 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const key = new THREE.DirectionalLight("#f6e8d2", 1.0);
   key.position.set(-3, 5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight("#b9d1ed", .85);
+  const rim = new THREE.DirectionalLight("#e2e8ef", .85);
   rim.position.set(3, 2, -4);
   scene.add(rim);
 
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#f2f7f8", transmission: .94, thickness: .34, ior: 1.48,
-    roughness: .056, attenuationColor: "#ebf4fa", attenuationDistance: 2.7,
-    clearcoat: .55, clearcoatRoughness: .07, envMapIntensity: 1.24,
+    color: "#ffffff", transmission: 1, thickness: .135, ior: 1.49,
+    roughness: .022, attenuationColor: "#f6faf8", attenuationDistance: 5,
+    clearcoat: .19, clearcoatRoughness: .027, envMapIntensity: 1.38, premultipliedAlpha: true,
   });
   // A closed wall and recessed inner floor give the glass foot real depth.
   const shoulder: Profile = Array.from({ length: 16 }, (_, i) => {
@@ -214,7 +214,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   function draw(now: number) {
     pendingFrame = 0;
     if (!active) return;
-    const delta = Math.min((now - previous) / 1000, .05);
+    const delta = THREE.MathUtils.clamp((now - previous) / 1000, 0, .1);
     previous = now;
     const easing = motion.matches ? 1 : 1 - Math.exp(-11 * delta);
     if (motion.matches) {
@@ -227,7 +227,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     }
     backdropTint.lerp(tintTarget, easing);
     bottle.rotation.set(pitch.value, yaw.value, restingRoll);
-    liquid.update(bottle.quaternion, yaw.value, delta, motion.matches);
+    liquid.update(bottle.quaternion, delta, motion.matches);
     const responding = dragging || Math.abs(yaw.velocity) > .035 || Math.abs(pitch.velocity) > .035;
     const settling = now < renderUntil;
     if (motion.matches || responding || !settling || now - lastRender >= 24) {
@@ -241,7 +241,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   function start() {
     const now = performance.now();
     // Let the liquid settle after the last input, then stop rendering the still bottle.
-    renderUntil = now + 1450;
+    renderUntil = now + 2350;
     if (!pendingFrame && active) {
       previous = now;
       pendingFrame = requestAnimationFrame(draw);
@@ -256,7 +256,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
     camera.updateProjectionMatrix();
     bottle.rotation.set(pitch.value, yaw.value, restingRoll);
-    liquid.update(bottle.quaternion, yaw.value, 0, true);
+    liquid.update(bottle.quaternion, 0, true);
     liquid.setView(camera);
     renderer.render(scene, camera);
     start();
@@ -266,7 +266,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const visibility = new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
     previous = performance.now();
-    if (active) liquid.update(bottle.quaternion, yaw.value, 0, true);
+    if (active) liquid.update(bottle.quaternion, 0, true);
     start();
   });
   visibility.observe(host);
@@ -288,18 +288,20 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       orbitPitch = pitch.value;
       yaw.velocity = pitch.velocity = 0;
     },
-    drag(y: number, x: number) {
+    drag(yawDelta: number, pitchDelta: number) {
       if (!dragging) return;
-      yaw.value = orbit += y;
-      pitch.value = orbitPitch = THREE.MathUtils.clamp(orbitPitch + x, -.45, .45);
+      yaw.value = orbit += yawDelta;
+      pitch.value = orbitPitch = THREE.MathUtils.clamp(orbitPitch + pitchDelta, -.45, .45);
       start();
     },
-    endDrag(velocity: number) {
+    endDrag(yawSpeed: number, pitchSpeed: number) {
       if (!dragging) return;
       dragging = false;
       if (!motion.matches) {
-        yaw.velocity = THREE.MathUtils.clamp(velocity, -4.2, 4.2);
+        yaw.velocity = THREE.MathUtils.clamp(yawSpeed, -5.8, 5.8);
+        pitch.velocity = THREE.MathUtils.clamp(pitchSpeed, -3.4, 3.4);
         orbit += yaw.velocity * .08;
+        orbitPitch = THREE.MathUtils.clamp(orbitPitch + pitch.velocity * .065, -.45, .45);
       }
       start();
     },

@@ -1,5 +1,7 @@
 import { acquaDiGio, leMaleElixir } from "./perfume-catalog";
 
+export const bottleVolume = "50ml";
+
 export type Perfume = {
   id: string;
   name: string;
@@ -13,10 +15,10 @@ export type Perfume = {
 export const featuredPerfumes: Perfume[] = [
   {
     id: acquaDiGio.id, name: acquaDiGio.name, notes: ["Bergamot", "Sea notes"],
-    size: "50 ml", tone: "citrus", liquid: "#eee6b8", ingredient: "/images/mandarin.webp",
+    size: bottleVolume, tone: "citrus", liquid: "#eee6b8", ingredient: "/images/mandarin.webp",
   },
   {
     id: leMaleElixir.id, name: leMaleElixir.name, notes: ["Vanilla", "Amber"],
-    size: "50 ml", tone: "amber", liquid: "#d99a4e", ingredient: "/images/raw-amber.webp",
+    size: bottleVolume, tone: "amber", liquid: "#d99a4e", ingredient: "/images/raw-amber.webp",
   },
 ];

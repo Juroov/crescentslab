@@ -1,28 +1,33 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Packshot } from "../components/packshot";
 import { Icon } from "../components/ui-icon";
 import { catalogChapters, perfumeCount } from "../perfume-catalog";
-import { featuredPerfumes } from "../featured-perfumes";
+import { bottleVolume, featuredPerfumes } from "../featured-perfumes";
 
 export const metadata: Metadata = {
   title: "The Perfume Collection | Crescents Lab",
   description: "Browse the Crescents Lab collection and compare the top, heart, and base notes of each scent.",
 };
 
-const noteLabels = { top: "Top", heart: "Heart", base: "Base" } as const;
+const noteStages = [
+  { id: "top", label: "Top notes" },
+  { id: "heart", label: "Middle notes" },
+  { id: "base", label: "Base notes" },
+] as const;
 
 export default function PerfumeCatalog() {
   return (
     <main className="catalog" id="main-content">
       <header className="container catalog-cover">
         <div className="catalog-cover-copy">
-          <Link href="/" className="text-link catalog-home"><Icon name="left" /> Home</Link>
-          <h1>The perfume<br /><em>collection.</em></h1>
-          <p>Explore {perfumeCount} Crescents Lab scents. Each profile names its inspiration and follows the fragrance from first spray to drydown.</p>
+          <p>{perfumeCount} fragrances</p>
+          <h1>The perfume<br />collection.</h1>
         </div>
         <div className="catalog-cover-image">
-          <Packshot perfume={featuredPerfumes[0]} eager />
+          <Packshot perfume={featuredPerfumes[1]} eager decorative />
+          <Packshot perfume={featuredPerfumes[0]} eager decorative />
         </div>
       </header>
 
@@ -39,25 +44,44 @@ export default function PerfumeCatalog() {
           <section className="catalog-chapter" key={id} id={id} aria-labelledby={`${id}-title`}>
             <div className="catalog-chapter-heading">
               <h2 id={`${id}-title`}>{title}</h2>
-              <span>{perfumes.length} perfumes</span>
             </div>
             <ul className="catalog-list" role="list">
-              {perfumes.map(({ id, name, house, notes }) => (
-                <li className="catalog-row" key={id}>
-                  <div className="catalog-identity">
-                    <h3>{name}</h3>
-                    <p>Inspired by {house}</p>
-                  </div>
-                  <dl className="catalog-notes" aria-label={`Notes for ${name}`}>
-                    {(["top", "heart", "base"] as const).map((stage) => (
-                      <div key={stage}>
-                        <dt>{noteLabels[stage]} notes</dt>
-                        <dd>{notes[stage]}</dd>
+              {perfumes.map(({ id, name, house, notes }) => {
+                const labelNotes = noteStages.map((stage) => notes[stage.id].split(", ", 1)[0]);
+                const art = { "--note-art": `url(/images/notes/${id}.webp)` } as CSSProperties;
+
+                return (
+                  <li className="catalog-card" key={id}>
+                    <div className="catalog-identity">
+                      <p><span>Inspired by</span> {house}</p>
+                      <h3>{name}</h3>
+                    </div>
+                    <div className="catalog-visual">
+                      <div className="catalog-bottle">
+                        <Packshot perfume={{ name, notes: labelNotes, size: bottleVolume }} decorative />
                       </div>
-                    ))}
-                  </dl>
-                </li>
-              ))}
+                      <div className="catalog-note-art" style={art} aria-hidden="true">
+                        {noteStages.map(({ id, label }) => (
+                          <div key={id} className={`catalog-note-preview catalog-note-preview--${id}`}>
+                            <span>{label}</span><span className="catalog-ingredients" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <details className="catalog-details">
+                      <summary aria-label={`Scent notes for ${name}`}>Scent notes <Icon name="plus" /></summary>
+                      <dl className="catalog-notes">
+                        {noteStages.map(({ id, label }) => (
+                          <div key={id}>
+                            <dt>{label}</dt>
+                            <dd>{notes[id]}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}

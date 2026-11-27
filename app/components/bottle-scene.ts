@@ -50,11 +50,17 @@ function labelTexture() {
     ctx.fillText("SCENT NOTES", 468, 68);
     ctx.fillText(perfume.notes.join(" · ").toUpperCase(), 468, 104);
     ctx.textAlign = "center";
-    ctx.font = "32px 'Courier Prime', monospace";
-    ctx.fillText("E A U  D E  P A R F U M", 768, 277);
-    ctx.font = "56px 'Bodoni Moda', Georgia, serif";
-    ctx.fillText(perfume.name, 768, 380, 800);
-    ctx.font = "104px 'Bodoni Moda', Georgia, serif";
+    ctx.font = "500 31px 'Bodoni Moda', Georgia, serif";
+    ctx.letterSpacing = "5px";
+    ctx.fillText("INSPIRED BY", 768, 245);
+    ctx.letterSpacing = "0px";
+    ctx.font = "700 85px 'Bodoni Moda', Georgia, serif";
+    ctx.fillText(perfume.name.toUpperCase(), 768, 340, 800);
+    ctx.font = "500 31px 'Bodoni Moda', Georgia, serif";
+    ctx.letterSpacing = "5px";
+    ctx.fillText("EAU DE PARFUM", 768, 398);
+    ctx.letterSpacing = "0px";
+    ctx.font = "104px Baskervville, Georgia, serif";
     ctx.fillText("Crescents Lab", 768, 535, 860);
     ctx.font = "27px 'Courier Prime', monospace";
     ctx.fillText(perfume.size, 768, 585);
@@ -287,7 +293,10 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   visibility.observe(host);
   motion.addEventListener("change", start);
   resize();
-  document.fonts.ready.then(() => { if (renderer.domElement.isConnected) { label.draw(displayed); start(); } });
+  const labelFonts = ["26px 'Courier Prime'", "500 31px 'Bodoni Moda'", "700 85px 'Bodoni Moda'", "104px Baskervville"];
+  void Promise.allSettled(labelFonts.map((font) => document.fonts.load(font))).then(() => {
+    if (renderer.domElement.isConnected) { label.draw(displayed); start(); }
+  });
 
   return {
     hover(x: number, y: number) {

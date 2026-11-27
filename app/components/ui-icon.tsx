@@ -9,6 +9,7 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   copy: "M8 8h11v12H8zM5 16H4V4h11v1",
   check: "m5 12 4 4 10-10",
+  search: "M16 16l4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
 };
 
 export function Icon({ name }: { name: keyof typeof paths }) {

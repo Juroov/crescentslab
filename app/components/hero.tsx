@@ -110,55 +110,64 @@ export function Hero() {
         const bounds = event.currentTarget.getBoundingClientRect();
         moveIngredients((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
       }} onPointerLeave={() => moveIngredients(0, 0)}>
-      <div className="hero-inner">
-        <p className="hero-origin">Small-batch eau de parfum</p>
-        <h1 className="hero-title" id="hero-title" aria-label="Create scents with love.">
-          <span className="hero-title-main">Create<br />{" "}scents</span>
-          <em className="hero-signature">with<br />{" "}love<span>.</span></em>
-        </h1>
+      <div className="container hero-inner">
         <div className="hero-copy">
-          <p className="hero-description">Blended with the care of a lab and the warmth of a gift.</p>
-          <Link className="button hero-shop" href="/perfumes">Explore perfumes <span><Icon name="arrow" /></span></Link>
-        </div>
-
-        <div className="showcase">
-          <div className="bottle-shadow" aria-hidden="true" />
-          <div className="showcase-fallback" data-hidden={ready} aria-hidden={ready}><Packshot perfume={perfume} eager /></div>
-          <div ref={host} className="bottle-canvas" data-ready={ready} role="img"
-            aria-label={`Interactive 3D model of the Crescents Lab ${perfume.name} bottle`} aria-hidden={!ready}
-            onPointerMove={move} onPointerLeave={() => controller.current?.hover(0, 0)}
-            onPointerDown={(event) => {
-              if (!ready || event.button !== 0 || drag.current) return;
-              drag.current = { x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId, yawSpeed: 0, pitchSpeed: 0 };
-              controller.current?.beginDrag();
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerUp={(event) => finishDrag(event, true)} onPointerCancel={(event) => finishDrag(event)}
-            onLostPointerCapture={(event) => finishDrag(event)} />
-        </div>
-
-        <div className="ingredient-field" aria-hidden="true">
-          {notePositions.map((position, positionIndex) => (
-            <div className={`ingredient ingredient--${position}`} key={position}>
-              <div className="ingredient-drift">
-                {perfumes.map(({ id, ingredients }) => {
-                  const artwork = ingredients[positionIndex];
-                  return (
-                    <figure key={id} className="ingredient-art" data-active={id === perfume.id}>
-                      <Image src={artwork.src} alt="" width={512} height={512} loading="eager" unoptimized />
-                      <figcaption>{artwork.note}</figcaption>
-                    </figure>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="scent-selector" role="group" aria-labelledby="featured-perfumes-title">
-          <div className="scent-selector-top">
-            <span id="featured-perfumes-title">Featured perfumes</span>
+          <h1 className="hero-title" id="hero-title">Create scents<br /><em>with love.</em></h1>
+          <p className="hero-description">Small-batch eau de parfum, blended with the care of a lab and the warmth of a gift.</p>
+          <div className="hero-actions">
+            <Link className="button button--primary" href="/perfumes">Explore perfumes <Icon name="arrow" /></Link>
+            <a className="text-link hero-discover" href="#perfumes">Start the tour <Icon name="down" /></a>
           </div>
+        </div>
+
+        <div className="hero-stage">
+          <svg className="scent-trail" viewBox="0 0 720 620" fill="none" aria-hidden="true">
+            <path pathLength="1" d="M104 360C39 252 102 140 232 99c140-45 339-3 391 103 64 132-79 268-239 298-108 20-215-12-265-70" />
+            <path pathLength="1" d="M580 121c61 30 96 82 86 149-20 133-212 268-391 270-77 1-144-22-181-66" />
+            <path className="scent-trail-star" d="M618 170c0 13 7 20 20 20-13 0-20 7-20 20 0-13-7-20-20-20 13 0 20-7 20-20Z" />
+          </svg>
+          <div className="showcase">
+            <div className="bottle-shadow" aria-hidden="true" />
+            <div className="showcase-fallback" data-hidden={ready} aria-hidden={ready}><Packshot perfume={perfume} eager /></div>
+            <div ref={host} className="bottle-canvas" data-ready={ready} role="img"
+              aria-label={`Interactive 3D model of the Crescents Lab ${perfume.name} bottle`} aria-hidden={!ready}
+              onPointerMove={move} onPointerLeave={() => controller.current?.hover(0, 0)}
+              onPointerDown={(event) => {
+                if (!ready || event.button !== 0 || drag.current) return;
+                drag.current = { x: event.clientX, y: event.clientY, time: event.timeStamp, pointer: event.pointerId, yawSpeed: 0, pitchSpeed: 0 };
+                controller.current?.beginDrag();
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerUp={(event) => finishDrag(event, true)} onPointerCancel={(event) => finishDrag(event)}
+              onLostPointerCapture={(event) => finishDrag(event)} />
+          </div>
+
+          <div className="ingredient-field" aria-hidden="true">
+            {notePositions.map((position, positionIndex) => (
+              <div className={`ingredient ingredient--${position}`} key={position}>
+                <div className="ingredient-drift">
+                  {perfumes.map(({ id, ingredients }) => {
+                    const artwork = ingredients[positionIndex];
+                    return (
+                      <figure key={id} className="ingredient-art" data-active={id === perfume.id}>
+                        <Image src={artwork.src} alt="" width={512} height={512} loading="eager" unoptimized />
+                        <figcaption>{artwork.note}</figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="scent-controls" role="group" aria-label="Browse featured perfumes">
+            <button type="button" aria-label="Previous perfume" onClick={() => stepPerfume(-1)}><Icon name="left" /></button>
+            <span className="scent-index" aria-hidden="true">{String(active + 1).padStart(2, "0")} / {String(perfumes.length).padStart(2, "0")}</span>
+            <button type="button" aria-label="Next perfume" onClick={() => stepPerfume(1)}><Icon name="right" /></button>
+          </div>
+        </div>
+        <div className="scent-selector" role="group" aria-labelledby="featured-perfumes-title">
+          <p id="featured-perfumes-title">Featured perfumes</p>
           <div className="scent-cards">
             {perfumes.map((entry, index) => (
               <button key={entry.id} className={`scent-card scent-card--${entry.tone}`} type="button"
@@ -174,16 +183,6 @@ export function Hero() {
           </span>
         </div>
 
-        <a className="hero-discover" href="#perfumes">
-          <span className="discover-icon"><Icon name="down" /></span>
-          <span>Start the tour</span>
-        </a>
-
-        <div className="scent-controls" role="group" aria-label="Browse featured perfumes">
-          <button type="button" aria-label="Previous perfume" onClick={() => stepPerfume(-1)}><Icon name="left" /></button>
-          <span className="scent-index" aria-hidden="true">{String(active + 1).padStart(2, "0")} / {String(perfumes.length).padStart(2, "0")}</span>
-          <button type="button" aria-label="Next perfume" onClick={() => stepPerfume(1)}><Icon name="right" /></button>
-        </div>
       </div>
     </section>
   );

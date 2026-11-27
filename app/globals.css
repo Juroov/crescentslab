@@ -169,7 +169,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .bottle-canvas[data-ready="true"] { opacity: 1; cursor: grab; touch-action: pan-y; }
 .bottle-canvas[data-ready="true"]:active { cursor: grabbing; }
 .bottle-canvas canvas { display: block; width: 100%; height: 100%; }
-.bottle-shadow { position: absolute; z-index: -1; width: 60%; height: 11%; left: 13%; bottom: 4%; background: radial-gradient(ellipse, #050504b3, transparent 65%); filter: blur(11px); pointer-events: none; }
+.bottle-shadow { position: absolute; z-index: -1; width: 60%; height: 11%; left: 13%; bottom: 4%; background: radial-gradient(ellipse, #050504b3, transparent 65%); pointer-events: none; }
 .showcase-fallback { position: absolute; inset: 2% 12% 8%; display: grid; place-items: center; pointer-events: none; opacity: 1; transition: opacity var(--scene-time) var(--ease-out); }
 .showcase-fallback[data-hidden="true"] { opacity: 0; }
 .showcase-fallback .packshot { width: min(48%, 270px); max-height: 94%; transform: rotate(20deg); filter: drop-shadow(0 18px 30px #0808079c); }
@@ -180,7 +180,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   width: var(--ingredient-size);
   aspect-ratio: 1.15;
   opacity: var(--ingredient-opacity, 1);
-  filter: saturate(.48) blur(var(--blur, 0px)) drop-shadow(0 16px 16px #0807066b);
+  filter: saturate(.48) drop-shadow(0 16px 16px #0807066b);
   transform: translate3d(calc(var(--parallax-x) * var(--depth) * 1px), calc(var(--parallax-y) * var(--depth) * 1px), 0) rotate(var(--angle));
   transition: transform 360ms var(--ease-out);
 }
@@ -188,18 +188,13 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .hero[data-offscreen] .ingredient-drift { animation-play-state: paused; }
 .ingredient-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity var(--scene-time) var(--ease-out); }
 .hero--citrus .ingredient-image--citrus, .hero--amber .ingredient-image--amber { opacity: 1; }
-.ingredient--distant { top: 9%; left: 38%; --ingredient-size: clamp(45px, 5vw, 82px); --depth: 7; --angle: -48deg; --blur: 1.4px; --ingredient-opacity: .67; --drift-time: 9s; --drift-delay: -4s; }
+.ingredient--distant { top: 9%; left: 38%; --ingredient-size: clamp(45px, 5vw, 82px); --depth: 7; --angle: -48deg; --ingredient-opacity: .67; --drift-time: 9s; --drift-delay: -4s; }
 .ingredient--left { top: 39%; left: 27%; --ingredient-size: clamp(99px, 13vw, 209px); --depth: 20; --angle: -26deg; --drift-time: 8s; --drift-delay: -4.4s; }
 .ingredient--right { top: 36%; right: 23.5%; --ingredient-size: clamp(123px, 14vw, 230px); --depth: 24; --angle: 18deg; --drift-time: 7s; --drift-delay: -1.7s; }
-.ingredient--lower { bottom: 16%; right: 30%; --ingredient-size: clamp(68px, 8vw, 129px); --depth: 15; --angle: 41deg; --blur: .45px; --ingredient-opacity: .94; --drift-time: 10s; --drift-delay: -4.5s; }
-.ingredient--near { bottom: -1%; left: 24%; --ingredient-size: clamp(61px, 9.2vw, 144px); --depth: 27; --angle: -24deg; --blur: .7px; --ingredient-opacity: .79; --drift-time: 8.5s; --drift-delay: -2s; }
+.ingredient--lower { bottom: 16%; right: 30%; --ingredient-size: clamp(68px, 8vw, 129px); --depth: 15; --angle: 41deg; --ingredient-opacity: .94; --drift-time: 10s; --drift-delay: -4.5s; }
+.ingredient--near { bottom: -1%; left: 24%; --ingredient-size: clamp(61px, 9.2vw, 144px); --depth: 27; --angle: -24deg; --ingredient-opacity: .79; --drift-time: 8.5s; --drift-delay: -2s; }
 .ingredient--upper { top: 24%; left: 45%; --ingredient-size: clamp(43px, 5.6vw, 85px); --depth: 11; --angle: 25deg; --ingredient-opacity: .91; --drift-time: 6.7s; --drift-delay: -2.4s; }
 @keyframes ingredient-drift { 50% { transform: translate3d(0, -7px, 0) rotate(3deg); } }
-.mote { position: absolute; width: var(--size); aspect-ratio: 1; border: 1px solid #f3f1eb28; border-radius: 50%; box-shadow: inset 1px 1px 2px #f3f1eb20; }
-.mote--1 { --size: 10px; top: 31%; left: 30%; }
-.mote--2 { --size: 13px; bottom: 19%; left: 21%; }
-.mote--3 { --size: 17px; bottom: 33%; right: 16%; }
-.mote--4 { --size: 8px; top: 23%; right: 32%; }
 
 .scent-selector { position: absolute; z-index: 7; right: 0; top: 9%; width: clamp(231px, 20.2vw, 325px); }
 .scent-selector-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 24px; color: var(--hero-muted); font-size: .85rem; }
@@ -357,7 +352,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   .showcase { position: relative; inset: auto; grid-area: showcase; height: clamp(345px, 84vw, 575px); margin-top: 6px; }
   .showcase-fallback .packshot { width: min(42%, 205px); }
   .ingredient-field { grid-area: showcase; }
-  .ingredient--upper, .ingredient--near, .mote--1, .mote--3 { display: none; }
+  .ingredient--upper, .ingredient--near { display: none; }
   .ingredient--distant { top: 7%; left: 17%; --ingredient-size: 59px; }
   .ingredient--left { top: 42%; left: 0; --ingredient-size: clamp(72px, 21vw, 140px); }
   .ingredient--right { top: 24%; right: 1%; --ingredient-size: clamp(82px, 23vw, 162px); }

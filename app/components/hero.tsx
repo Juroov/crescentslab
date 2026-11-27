@@ -160,7 +160,6 @@ export function Hero() {
               </div>
             </div>
           ))}
-          <i className="mote mote--1" /><i className="mote mote--2" /><i className="mote mote--3" /><i className="mote mote--4" />
         </div>
 
         <div className="scent-selector" role="group" aria-labelledby="featured-perfumes-title">

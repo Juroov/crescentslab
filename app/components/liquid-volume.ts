@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import type { Perfume } from "../perfumes";
-import { createLiquidSplash } from "./liquid-splash";
 
 const radius = .771;
 const floor = .407;
@@ -25,7 +24,7 @@ const freeSurface = `
   uniform vec2 slope;
   uniform vec2 ripple;
   uniform float bowl;
-  uniform float rebound;
+  uniform float wavePhase;
   uniform vec2 crestDirection;
   uniform float crest;
   float surfaceHeight(vec2 point) {
@@ -33,19 +32,18 @@ const freeSurface = `
     float r2 = dot(unitPoint, unitPoint);
     // Each dynamic term averages to zero across the circular cross section.
     float wave = dot(ripple, unitPoint) * (1.65 * r2 - .65);
-    float ring = rebound * (6. * r2 * (r2 - 1.) + 1.);
     float meniscus = .016 * (exp(-23. * max(1. - r2, 0.)) - 1. / 23.);
-    float wall = max(dot(unitPoint, crestDirection), 0.);
-    float breakingWave = crest * (wall * wall * wall * wall - .0625);
-    return ${fillHeight} + dot(slope, point) + wave + bowl * (r2 - .5) + ring + meniscus + breakingWave;
+    // The first zero of J1 makes this travelling mode average to zero over the disk.
+    float waveAngle = 3.831706 * dot(unitPoint, crestDirection) - wavePhase;
+    return ${fillHeight} + dot(slope, point) + wave + bowl * (r2 - .5) + meniscus + crest * cos(waveAngle);
   }
   vec2 surfaceGradient(vec2 point) {
     vec2 unitPoint = point / ${radius};
     float r2 = dot(unitPoint, unitPoint);
-    float radial = 3.3 * dot(ripple, unitPoint) + 2. * bowl + rebound * (24. * r2 - 12.);
+    float radial = 3.3 * dot(ripple, unitPoint) + 2. * bowl;
     radial += .736 * exp(-23. * max(1. - r2, 0.));
-    float wall = max(dot(unitPoint, crestDirection), 0.);
-    vec2 breakingWave = 4. * crest * wall * wall * wall * crestDirection;
+    float waveAngle = 3.831706 * dot(unitPoint, crestDirection) - wavePhase;
+    vec2 breakingWave = -3.831706 * crest * sin(waveAngle) * crestDirection;
     return slope + (ripple * (1.65 * r2 - .65) + radial * unitPoint + breakingWave) / ${radius};
   }
 `;
@@ -89,14 +87,14 @@ function liquidOptics(perfume: Perfume) {
       absorption: new THREE.Vector3(-Math.log(color.r) * .41, -Math.log(color.g) * .52, -Math.log(color.b) * .62),
       scatter: new THREE.Color("#d99947").multiplyScalar(.105),
       opacity: .69,
-      droplet: new THREE.Color("#aa7240"),
+
     };
   }
   return {
     absorption: new THREE.Vector3(.04, .053, .074),
     scatter: new THREE.Color("#eee6b8").multiplyScalar(.016),
     opacity: .36,
-    droplet: new THREE.Color("#a1aeaa"),
+
   };
 }
 
@@ -109,7 +107,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       slope: { value: new THREE.Vector2() },
       ripple: { value: new THREE.Vector2() },
       bowl: { value: 0 },
-      rebound: { value: 0 },
+      wavePhase: { value: 0 },
       crestDirection: { value: new THREE.Vector2(1, 0) },
       crest: { value: 0 },
       localCamera: { value: new THREE.Vector3() },
@@ -244,9 +242,7 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
   const returnCrosswise = mode();
   const returnLengthwise = mode();
   const spinBowl = mode();
-  const ringWave = mode();
-  const breakingWave = mode();
-  const modes = [crosswise, lengthwise, returnCrosswise, returnLengthwise, spinBowl, ringWave, breakingWave];
+  const modes = [crosswise, lengthwise, returnCrosswise, returnLengthwise, spinBowl];
   const inverse = new THREE.Quaternion();
   const previousRotation = new THREE.Quaternion();
   const frameRotation = new THREE.Quaternion();
@@ -265,27 +261,13 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
   const tangentialAcceleration = new THREE.Vector3();
   const centripetalAcceleration = new THREE.Vector3();
   const localSpin = new THREE.Vector3();
-  const dropletTint = tone.droplet.clone();
-  let bowl = 0;
-  let rebound = 0;
   let crest = 0;
-  let launchCooldown = 0;
+  let waveAge = 0;
   let flickStrength = 0;
   let seeded = false;
-  const spray = createLiquidSplash(radius, studio, (x, z) => {
-    const unitX = x / radius;
-    const unitZ = z / radius;
-    const r2 = unitX ** 2 + unitZ ** 2;
-    const wall = Math.max(0, unitX * crestDirection.x + unitZ * crestDirection.y);
-    const wave = (visibleRipple.x * unitX + visibleRipple.y * unitZ) * (1.65 * r2 - .65);
-    const meniscus = .016 * (Math.exp(-23 * Math.max(1 - r2, 0)) - 1 / 23);
-    return fillHeight + visibleSlope.x * x + visibleSlope.y * z + wave + bowl * (r2 - .5)
-      + rebound * (6 * r2 * (r2 - 1) + 1) + meniscus + crest * (wall ** 4 - 1 / 16);
-  });
 
   return {
     mesh,
-    droplets: spray.mesh,
     setPerfume(perfume: Perfume) { targetTone = liquidOptics(perfume); },
     flick(yawSpeed: number, pitchSpeed: number) {
       flickDirection.set(-yawSpeed * .65, pitchSpeed);
@@ -320,13 +302,11 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
       up.set(0, effectiveGravity, 0).add(naturalAcceleration).applyQuaternion(inverse);
       const vertical = Math.max(up.y, effectiveGravity * .35);
       targetSlope.set(-up.x / vertical, -up.z / vertical).clampLength(0, wallTravel / radius);
-      let burst = 0;
       if (reseed) {
         for (const component of modes) component.value = component.velocity = 0;
         crosswise.value = targetSlope.x;
         lengthwise.value = targetSlope.y;
-        launchCooldown = flickStrength = 0;
-        spray.clear();
+        waveAge = crest = flickStrength = 0;
       } else {
         advance(crosswise, targetSlope.x, dt, 12.8, .235);
         advance(lengthwise, targetSlope.y, dt, 12.8, .235);
@@ -336,47 +316,34 @@ export function createLiquidVolume(initial: Perfume, studioTint: THREE.Color, ca
         advance(spinBowl, .079 * Math.min(localSpin.y ** 2 / 74, 1), dt, 15, .4);
         surfaceVelocity.set(crosswise.velocity, lengthwise.velocity);
         const wallSpeed = surfaceVelocity.length();
-        const radialKick = .052 * Math.min(wallSpeed / 4.4, 1) - spinBowl.velocity * .018;
-        advance(ringWave, radialKick, dt, 29, .28);
-
-        launchCooldown = Math.max(0, launchCooldown - dt);
         const collision = Math.max((wallSpeed - .72) / 2.5,
           (angularAcceleration.length() - 52) / 100 * Math.min(angularVelocity.length() / 5, 1));
-        burst = Math.min(1, Math.max(flickStrength, collision));
-        if (burst > .32 && launchCooldown === 0) {
+        const strength = Math.min(1, Math.max(flickStrength, collision));
+        waveAge += dt;
+        crest *= Math.exp(-3.1 * dt);
+        if (strength > .32 && (crest < .01 || waveAge > .62)) {
           crestDirection.copy(flickStrength >= collision ? flickDirection : surfaceVelocity).normalize();
-          breakingWave.velocity += 10.6 * burst;
-          launchCooldown = .15;
-          flickStrength = 0;
-        } else {
-          burst = 0;
-          flickStrength *= Math.exp(-9 * dt);
+          waveAge = 0;
+          crest = .145 * strength;
         }
-        advance(breakingWave, 0, dt, 18, .27);
+        flickStrength = 0;
       }
 
       visibleSlope.set(crosswise.value, lengthwise.value);
       visibleRipple.set(returnCrosswise.value, returnLengthwise.value).clampLength(0, .085);
-      bowl = THREE.MathUtils.clamp(spinBowl.value, -.02, .09);
-      rebound = THREE.MathUtils.clamp(ringWave.value, -.023, .062);
-      crest = THREE.MathUtils.clamp(breakingWave.value, 0, .25);
-      // The localized crest rises high while its shallow offset preserves the mean fill level.
-      const travel = visibleSlope.length() * radius + visibleRipple.length() + Math.abs(bowl) / 2 + Math.abs(rebound);
-      const scale = Math.min(1, (wallTravel - crest / 16) / Math.max(travel, 1e-7));
+      const bowl = THREE.MathUtils.clamp(spinBowl.value, -.02, .075);
+      const travel = visibleSlope.length() * radius + visibleRipple.length() + Math.abs(bowl) / 2;
+      const scale = Math.min(1, (wallTravel - crest) / Math.max(travel, 1e-7));
       visibleSlope.multiplyScalar(scale);
       visibleRipple.multiplyScalar(scale);
-      bowl *= scale;
-      rebound *= scale;
-      material.uniforms.bowl.value = bowl;
-      material.uniforms.rebound.value = rebound;
-      material.uniforms.crest.value = crest;
+      material.uniforms.bowl.value = bowl * scale;
+      // The crest slows at each wall, reverses, and loses height on the return trip.
+      material.uniforms.wavePhase.value = 3.831706 * Math.cos(6.8 * waveAge);
+      material.uniforms.crest.value = crest * (1 - Math.exp(-32 * waveAge));
       const blend = still ? 1 : 1 - Math.exp(-10 * dt);
       material.uniforms.absorption.value.lerp(targetTone.absorption, blend);
       material.uniforms.scattering.value.lerp(targetTone.scatter, blend);
       material.uniforms.opacity.value = THREE.MathUtils.lerp(material.uniforms.opacity.value, targetTone.opacity, blend);
-      dropletTint.lerp(targetTone.droplet, blend);
-      if (burst) spray.launch(crestDirection, burst);
-      spray.update(up, dt, dropletTint);
     },
     setView(camera: THREE.Camera) {
       mesh.updateWorldMatrix(true, false);

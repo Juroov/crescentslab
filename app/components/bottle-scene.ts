@@ -80,10 +80,10 @@ function brushedMetal() {
 
 export function createBottleScene(host: HTMLElement, initial: Perfume) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.transmissionResolutionScale = .92;
+  renderer.transmissionResolutionScale = 1;
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
 
@@ -109,7 +109,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     return light;
   });
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const studioCube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
+  const studioCube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
   new THREE.CubeCamera(.1, 50, studioCube).update(renderer, studio);
   const environment = pmrem.fromCubemap(studioCube.texture);
   panels.forEach((panel) => { panel.geometry.dispose(); panel.material.dispose(); });
@@ -142,7 +142,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
 
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#ffffff", transmission: 1, thickness: .096, ior: 1.49,
-    roughness: .013, clearcoat: .14, clearcoatRoughness: .019,
+    roughness: 0, clearcoat: .14, clearcoatRoughness: 0,
     envMapIntensity: 1.42, premultipliedAlpha: true,
   });
   glass.onBeforeCompile = (shader) => {
@@ -184,7 +184,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
     new THREE.Vector3(.05, 1.1, .04), new THREE.Vector3(.28, .47, .12),
   ]);
   const liquid = createLiquidVolume(initial, backdropTint, components.position.y, studioCube.texture, tubePath.getPoints(6));
-  components.add(liquid.mesh, liquid.droplets);
+  components.add(liquid.mesh);
   components.add(new THREE.Mesh(new THREE.TubeGeometry(tubePath, 42, .022, 9, false), innerTube));
   const valve = new THREE.Mesh(new THREE.CylinderGeometry(.068, .052, .255, 32), innerTube);
   valve.position.y = 2.65;
@@ -363,7 +363,6 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       brush.dispose();
       environment.dispose();
       studioCube.dispose();
-      liquid.droplets.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

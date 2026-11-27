@@ -1,6 +1,6 @@
 type NotePyramid = Readonly<Record<"top" | "heart" | "base", string>>;
 
-type CatalogPerfume = {
+export type CatalogPerfume = {
   id: string;
   name: string;
   house: string;
@@ -20,6 +20,7 @@ function perfume(id: string, name: string, house: string, top: string, heart: st
 // The scent pyramids are transcribed from the illustrated Crescents Lab reference panels.
 export const acquaDiGio = perfume("acqua-di-gio", "Acqua di Giò", "Giorgio Armani", "Bergamot, lemon, lime, orange, jasmine", "Sea notes, rosemary, coriander, persimmon", "Cedar, patchouli, musk, amber");
 export const leMaleElixir = perfume("le-male-elixir", "Le Male Elixir", "Jean Paul Gaultier", "Lavender, mint", "Vanilla, amber", "Honey, tonka bean, tobacco");
+export const delinaExclusif = perfume("delina-exclusif", "Delina Exclusif", "Parfums de Marly", "Lychee, pear, bergamot", "Rose, agarwood, incense", "Vanilla, amber, woods");
 
 export const catalogChapters: readonly CatalogChapter[] = [
   {
@@ -48,7 +49,7 @@ export const catalogChapters: readonly CatalogChapter[] = [
       perfume("miss-dior-blooming-bouquet", "Miss Dior Blooming Bouquet", "Christian Dior", "Sweet pea, bergamot", "Peony, rose", "White musk"),
       perfume("burberry-goddess", "Burberry Goddess", "Burberry", "Vanilla, lavender, ginger", "Vanilla, cacao, tonka nuance", "Vanilla, cocoa, woody musk"),
       perfume("good-girl", "Good Girl", "Carolina Herrera", "Almond, coffee, bergamot, lemon", "Tuberose, jasmine, rose", "Tonka bean, cacao, vanilla, sandalwood"),
-      perfume("delina-exclusif", "Delina Exclusif", "Parfums de Marly", "Lychee, pear, bergamot", "Rose, agarwood, incense", "Vanilla, amber, woods"),
+      delinaExclusif,
       perfume("dolce-gabbana-light-blue", "Light Blue", "Dolce & Gabbana", "Lemon, apple, cedar, bellflower", "Bamboo, jasmine, white rose", "Musk, amber, cedarwood"),
       perfume("eclat-darpege", "Éclat d’Arpège", "Lanvin", "Lemon, green lilac, peach blossom", "Wisteria, green tea, red peony", "Cedarwood, musk, amber"),
       perfume("katy-perry-meow", "Katy Perry Meow", "Katy Perry", "Pear, tangerine, jasmine", "Honeysuckle, lily of the valley", "Vanilla, amber, sandalwood"),

@@ -4,21 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { featuredPerfumes as perfumes } from "../featured-perfumes";
+import { featuredPerfumes as perfumes, notePositions } from "../featured-perfumes";
 import { Icon } from "./ui-icon";
 import { Packshot } from "./packshot";
 import type { createBottleScene } from "./bottle-scene";
-
-const ingredients = [
-  { position: "distant", cut: false },
-  { position: "left", cut: false },
-  { position: "right", cut: true },
-  { position: "lower", cut: false },
-  { position: "near", cut: true },
-  { position: "upper", cut: true },
-];
-
-const detailImages = { citrus: "/images/mandarin-half.webp", amber: "/images/vanilla-blossom.webp" };
 
 type Drag = { x: number; y: number; time: number; pointer: number; yawSpeed: number; pitchSpeed: number };
 
@@ -149,13 +138,18 @@ export function Hero() {
         </div>
 
         <div className="ingredient-field" aria-hidden="true">
-          {ingredients.map(({ position, cut }) => (
+          {notePositions.map((position, positionIndex) => (
             <div className={`ingredient ingredient--${position}`} key={position}>
               <div className="ingredient-drift">
-                {perfumes.map((entry) => (
-                  <Image key={entry.id} src={cut ? detailImages[entry.tone] : entry.ingredient} alt="" width={480} height={380}
-                    unoptimized className={`ingredient-image ingredient-image--${entry.tone}`} />
-                ))}
+                {perfumes.map(({ id, ingredients }) => {
+                  const artwork = ingredients[positionIndex];
+                  return (
+                    <figure key={id} className="ingredient-art" data-active={id === perfume.id}>
+                      <Image src={artwork.src} alt="" width={192} height={192} loading="eager" unoptimized />
+                      <figcaption>{artwork.note}</figcaption>
+                    </figure>
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -180,7 +174,9 @@ export function Hero() {
             <button type="button" aria-label="Previous perfume" onClick={() => stepPerfume(-1)}><Icon name="left" /></button>
             <button type="button" aria-label="Next perfume" onClick={() => stepPerfume(1)}><Icon name="right" /></button>
           </div>
-          <span className="screen-reader" role="status">{perfume.name} selected</span>
+          <span className="screen-reader" role="status">
+            {perfume.name} selected. Illustrated notes: {perfume.ingredients.map(({ note }) => note).join(", ")}.
+          </span>
         </div>
 
         <a className="hero-discover" href="#perfumes">

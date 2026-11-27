@@ -124,7 +124,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   scene.environmentIntensity = 1;
 
   // The backplate supplies bending light while leaving the page visible through the glass.
-  const backdropColors = { citrus: "#aaa79f", amber: "#b7a38e" };
+  const backdropColors = { clear: "#aaa79f", amber: "#b7a38e" };
   const backdropTint = new THREE.Color(backdropColors[initial.tone]);
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShaderMaterial({
     depthWrite: false,

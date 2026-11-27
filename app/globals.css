@@ -147,28 +147,36 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .ingredient {
   position: absolute;
   width: var(--ingredient-size);
-  aspect-ratio: 1.15;
-  opacity: var(--ingredient-opacity, 1);
-  filter: saturate(.55) drop-shadow(0 12px 12px #3b2e2b36);
-  transform: translate3d(calc(var(--parallax-x) * var(--depth) * 1px), calc(var(--parallax-y) * var(--depth) * 1px), 0) rotate(var(--angle));
+  aspect-ratio: 1;
+  transform: translate3d(calc(var(--parallax-x) * var(--depth) * 1px), calc(var(--parallax-y) * var(--depth) * 1px), 0);
   transition: transform 360ms var(--ease-out);
 }
 .ingredient-drift { position: relative; width: 100%; height: 100%; animation: ingredient-drift var(--drift-time) var(--drift-delay) ease-in-out infinite; }
 .hero[data-offscreen] .ingredient-drift { animation-play-state: paused; }
-.ingredient-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity var(--scene-time) var(--ease-out); }
-.hero--citrus .ingredient-image--citrus, .hero--amber .ingredient-image--amber { opacity: 1; }
-.ingredient--distant { top: 9%; left: 38%; --ingredient-size: clamp(45px, 5vw, 82px); --depth: 7; --angle: -48deg; --ingredient-opacity: .67; --drift-time: 9s; --drift-delay: -4s; }
-.ingredient--left { top: 39%; left: 27%; --ingredient-size: clamp(99px, 13vw, 209px); --depth: 20; --angle: -26deg; --drift-time: 8s; --drift-delay: -4.4s; }
-.ingredient--right { top: 36%; right: 23.5%; --ingredient-size: clamp(123px, 14vw, 230px); --depth: 24; --angle: 18deg; --drift-time: 7s; --drift-delay: -1.7s; }
-.ingredient--lower { bottom: 16%; right: 30%; --ingredient-size: clamp(68px, 8vw, 129px); --depth: 15; --angle: 41deg; --ingredient-opacity: .94; --drift-time: 10s; --drift-delay: -4.5s; }
-.ingredient--near { bottom: -1%; left: 24%; --ingredient-size: clamp(61px, 9.2vw, 144px); --depth: 27; --angle: -24deg; --ingredient-opacity: .79; --drift-time: 8.5s; --drift-delay: -2s; }
-.ingredient--upper { top: 24%; left: 45%; --ingredient-size: clamp(43px, 5.6vw, 85px); --depth: 11; --angle: 25deg; --ingredient-opacity: .91; --drift-time: 6.7s; --drift-delay: -2.4s; }
-@keyframes ingredient-drift { 50% { transform: translate3d(0, -7px, 0) rotate(3deg); } }
+.ingredient-art { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.ingredient-art[data-active="true"] { opacity: 1; visibility: visible; transition: opacity var(--scene-time) var(--ease-out); }
+.ingredient-art img { width: 100%; height: 100%; object-fit: contain; transform: rotate(var(--angle)); filter: saturate(.76) drop-shadow(0 9px 9px #3b2e2b30); }
+.ingredient-art figcaption {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+  font: clamp(.59rem, .85vw, .72rem)/1.15 var(--mono);
+  text-transform: uppercase;
+}
+.ingredient--distant { top: 10%; left: 38%; --ingredient-size: clamp(58px, 6vw, 91px); --depth: 7; --angle: -17deg; --drift-time: 9s; --drift-delay: -4s; }
+.ingredient--left { top: 40%; left: 24%; --ingredient-size: clamp(99px, 12vw, 175px); --depth: 20; --angle: -18deg; --drift-time: 8s; --drift-delay: -4.4s; }
+.ingredient--right { top: 38%; right: 24%; --ingredient-size: clamp(110px, 13vw, 194px); --depth: 24; --angle: 14deg; --drift-time: 7s; --drift-delay: -1.7s; }
+.ingredient--lower { bottom: 14%; right: 28.5%; --ingredient-size: clamp(65px, 7.5vw, 115px); --depth: 15; --angle: 20deg; --drift-time: 10s; --drift-delay: -4.5s; }
+@keyframes ingredient-drift { 50% { transform: translate3d(0, -7px, 0); } }
 
 .scent-selector { position: absolute; z-index: 7; right: 0; top: 9%; width: clamp(231px, 20.2vw, 325px); }
 .scent-selector-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 24px; color: var(--hero-muted); font-size: .85rem; }
 .scent-index { font: .72rem/1.8 var(--mono); letter-spacing: .09em; }
-.scent-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.scent-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .scent-card {
   position: relative;
   color: var(--ink);
@@ -477,17 +485,16 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
   .showcase { position: relative; inset: auto; grid-area: showcase; height: clamp(345px, 84vw, 575px); margin-top: 6px; }
   .showcase-fallback .packshot { width: min(42%, 205px); }
   .ingredient-field { grid-area: showcase; }
-  .ingredient--upper, .ingredient--near { display: none; }
   .ingredient--distant { top: 7%; left: 17%; --ingredient-size: 59px; }
   .ingredient--left { top: 42%; left: 0; --ingredient-size: clamp(72px, 21vw, 140px); }
   .ingredient--right { top: 24%; right: 1%; --ingredient-size: clamp(82px, 23vw, 162px); }
   .ingredient--lower { bottom: 9%; right: 12%; --ingredient-size: clamp(53px, 14vw, 92px); }
   .scent-selector { position: static; grid-area: scents; width: min(100%, 470px); margin-inline: auto; }
   .scent-selector-top { margin-bottom: 9px; }
-  .scent-card { min-height: 74px; padding: 10px 6px 10px 43px; text-align: left; border-radius: 14px; }
-  .scent-card-photo { inset: 5px auto 5px 11px; align-items: center; }
-  .scent-card-photo .packshot { width: 24px; }
-  .scent-card-name { font-size: .8rem; }
+  .scent-card { min-height: 89px; padding: 48px 4px 7px; text-align: center; border-radius: 14px; }
+  .scent-card-photo { inset: 6px 0 auto; }
+  .scent-card-photo .packshot { width: 17px; }
+  .scent-card-name { font-size: .74rem; }
   .scent-arrows { display: none; }
   .hero-discover { position: static; grid-area: tour; justify-self: start; margin-top: 17px; }
   .orbit-controls { position: static; grid-area: orbit; translate: none; justify-content: center; margin: -8px 0 18px; }
@@ -553,7 +560,7 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
   *, *::before, *::after { transition-duration: .001s !important; animation-duration: .001s !important; }
   .button:active, .menu-toggle:active, .scent-card:active, .scent-arrows button:active, .orbit-controls button:active, .text-link:hover svg, .back-to-top:hover svg { transform: none; }
   .ingredient-drift { animation: none; }
-  .ingredient { transform: rotate(var(--angle)); }
+  .ingredient { transform: none; }
 }
 
 .packshot { position: relative; display: block; aspect-ratio: 559 / 1320; isolation: isolate; container-type: inline-size; }

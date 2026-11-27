@@ -352,12 +352,11 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
 .text-link { display: inline-flex; align-items: center; min-height: 44px; gap: 9px; font-size: .9rem; font-weight: 500; }
 .text-link svg, .back-to-top svg { transition: transform var(--ui-time) var(--ease-out); }
 
-.about-grid { display: grid; grid-template-columns: 1.03fr 1fr; gap: clamp(35px, 8vw, 126px); align-items: center; }
-.about-photo { position: relative; aspect-ratio: 1.13; overflow: clip; border-radius: var(--radius); background: #3d3934; }
-.about-photo img { object-fit: cover; }
-.about h2 { max-width: 14ch; font-size: clamp(2.8rem, 5vw, 5.4rem); }
+.about-copy { text-align: center; }
+.about h2 { font-size: clamp(2.8rem, 5vw, 5.4rem); text-wrap: balance; }
 .about h2 em { color: #514a43; }
 .about-copy > p:not(.eyebrow), .guide-grid > div:first-child > p:last-child, .contact-grid > div > p:last-child { color: var(--muted); max-width: 39ch; margin-top: 19px; }
+.about-copy > p:not(.eyebrow) { margin-inline: auto; }
 .about-copy .text-link { margin-top: 14px; }
 
 .guide-grid, .contact-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(32px, 7vw, 104px); align-items: center; }
@@ -422,12 +421,6 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
       animation-timeline: view(block);
       animation-range: entry 0% entry 92%;
     }
-    .about-photo { view-timeline-name: --studio-photo; }
-    .about-photo img {
-      animation: tour-photo-in auto linear both;
-      animation-timeline: --studio-photo;
-      animation-range: entry 0% cover 52%;
-    }
     .tour-lights {
       animation: tour-light-drift auto linear both;
       animation-timeline: scroll(root block);
@@ -443,10 +436,6 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
 @keyframes tour-visual-in {
   from { opacity: .64; transform: translateY(22px) scale(.975); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes tour-photo-in {
-  from { transform: translateY(1%) scale(1.04); }
-  to { transform: translateY(0) scale(1); }
 }
 @keyframes tour-light-drift {
   from { transform: translate(2%, -2%) scale(1.03); }
@@ -537,11 +526,9 @@ body:has(.home-tour) .footer { position: relative; background: transparent; bord
   .catalog-list { grid-template-columns: 1fr; }
   .catalog-identity { min-height: auto; }
   .catalog-bottle { min-height: 166px; }
-  .collection-spread, .about-grid, .guide-grid, .contact-grid { grid-template-columns: 1fr; }
+  .collection-spread, .guide-grid, .contact-grid { grid-template-columns: 1fr; }
   .home-collection-art { aspect-ratio: 1.65; }
   .home-collection-art .packshot { width: 19%; }
-  .about-grid { gap: 24px; }
-  .about-photo { aspect-ratio: 1.39; }
   .guide-grid, .contact-grid { gap: 24px; }
   .footer-inner { align-items: flex-start; }
   .footer nav { column-gap: 14px; }

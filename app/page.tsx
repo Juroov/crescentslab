@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Enquiry } from "./components/enquiry";
 import { Hero } from "./components/hero";
@@ -42,16 +41,11 @@ export default function Home() {
       </section>
 
       <section className="about section" id="about" aria-labelledby="about-title">
-        <div className="container about-grid">
-          <div className="about-photo">
-            <Image src="/images/perfume-atelier.webp" alt="Glass pipette, perfume vial, and paper scent strips in warm window light" fill unoptimized />
-          </div>
-          <div className="about-copy">
-            <p className="eyebrow">The studio</p>
-            <h2 id="about-title">The care of a lab.<br /><em>The warmth of a gift.</em></h2>
-            <p>Since 2024, Crescents Lab has blended small-batch eau de parfum with the care that goes into choosing a gift.</p>
-            <a className="text-link" href="#guide">Get to know the notes <Icon name="arrow" /></a>
-          </div>
+        <div className="container about-copy">
+          <p className="eyebrow">The studio</p>
+          <h2 id="about-title">The care of a lab.<br /><em>The warmth of a gift.</em></h2>
+          <p>Since 2024, Crescents Lab has blended small-batch eau de parfum with the care that goes into choosing a gift.</p>
+          <a className="text-link" href="#guide">Get to know the notes <Icon name="arrow" /></a>
         </div>
       </section>
 

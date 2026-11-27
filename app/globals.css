@@ -242,16 +242,43 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .orbit-controls { position: absolute; z-index: 7; left: 50%; bottom: 3%; translate: -50%; gap: 6px; }
 .orbit-controls[data-ready="false"] { visibility: hidden; }
 .hero-discover { position: absolute; left: 0; bottom: 5%; z-index: 6; display: flex; align-items: center; gap: 11px; font-size: .84rem; color: var(--hero-light); }
-.hero-discover small { display: block; color: var(--hero-muted); font: .66rem/1.4 var(--mono); letter-spacing: .09em; }
 .discover-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; border: 1px solid #f3f1eb3c; background: #f3f1eb0c; }
 .discover-icon svg { width: 22px; height: 22px; color: var(--hero-accent); }
-.collection { background: var(--white); }
-.collection-spread { display: grid; grid-template-columns: 1fr minmax(280px, .7fr); align-items: center; gap: clamp(32px, 8vw, 126px); }
+.home-tour { background: var(--white); --tour-nav-height: 53px; --tour-anchor-gap: 17px; }
+.home-tour .section { scroll-margin-top: var(--tour-nav-height); }
+.home-tour .collection { scroll-margin-top: calc(var(--tour-nav-height) - var(--tour-anchor-gap)); }
+.home-tour .section + .section { border-top: 1px solid var(--line); }
+.tour-nav {
+  position: sticky;
+  z-index: 8;
+  top: 69px;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+.tour-nav-inner { min-height: var(--tour-nav-height); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tour-nav a {
+  display: grid;
+  place-items: center;
+  padding-inline: 3px;
+  text-align: center;
+  font-size: .88rem;
+  line-height: 1.12;
+  color: var(--muted);
+  transition: background-color var(--ui-time) var(--ease-out), color var(--ui-time) var(--ease-out);
+}
+.tour-nav a + a { border-inline-start: 1px solid var(--line); }
+.tour-nav a[aria-current] { color: var(--ink); background: var(--stone); }
+.tour-nav a:focus-visible { outline-offset: -4px; }
+.collection-spread { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: clamp(32px, 7vw, 100px); }
 .collection-intro > p { max-width: 33ch; margin-block: 18px 22px; color: var(--muted); }
-.collection-contents { border-block: 1px solid var(--line); }
-.collection-contents a { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 53px; color: var(--ink); font-size: 1.05rem; }
-.collection-contents a + a { border-top: 1px solid var(--line); }
-.collection-contents span { color: var(--muted); font-size: .84rem; }
+.collection-contents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 24px; border-block: 1px solid var(--line); }
+.collection-contents a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--ink); font-size: .94rem; }
+.collection-contents a:nth-child(odd) { padding-inline-end: 16px; }
+.collection-contents a:nth-child(even) { padding-inline-start: 16px; border-inline-start: 1px solid var(--line); }
+.collection-contents a:nth-child(n+3) { border-top: 1px solid var(--line); }
+.collection-contents span { color: var(--muted); font: .82rem/1 var(--mono); }
+.home-tour .home-collection-art { aspect-ratio: 1.38; }
+.home-tour .home-collection-art .packshot { width: 23%; }
 
 .catalog { background: var(--white); }
 .catalog-cover {
@@ -349,7 +376,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .text-link { display: inline-flex; align-items: center; min-height: 44px; gap: 9px; font-size: .9rem; font-weight: 500; }
 .text-link svg, .back-to-top svg { transition: transform var(--ui-time) var(--ease-out); }
 
-.about { background: var(--paper); }
+.about { background: var(--white); }
 .about-grid { display: grid; grid-template-columns: 1.03fr 1fr; gap: clamp(35px, 8vw, 126px); align-items: center; }
 .about-photo { position: relative; aspect-ratio: 1.13; overflow: clip; border-radius: var(--radius); background: #3d3934; }
 .about-photo img { object-fit: cover; filter: saturate(.33); }
@@ -359,23 +386,24 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
 .about-copy .text-link { margin-top: 14px; }
 
 .guide { background: var(--white); }
-.guide-grid, .contact-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 7vw, 104px); align-items: start; }
-.guide-steps, .enquiry { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
-.guide-steps { overflow: clip; }
+.guide-grid, .contact-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(32px, 7vw, 104px); align-items: center; }
+.guide-steps, .enquiry { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.guide-steps { overflow: clip; --note-art: url("/images/notes/acqua-di-gio.webp"); }
 .guide-steps details + details { border-top: 1px solid var(--line); }
-.guide-steps summary { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px 22px; cursor: pointer; list-style: none; font-size: 1.03rem; font-weight: 500; }
+.guide-steps summary { min-height: 69px; display: grid; grid-template-columns: minmax(76px, 1fr) 1.25fr 18px; align-items: center; gap: clamp(6px, 2vw, 22px); padding: 10px clamp(13px, 2.2vw, 22px); cursor: pointer; list-style: none; font: .84rem/1.2 var(--mono); text-transform: uppercase; }
+.guide-steps .catalog-ingredients { width: min(100%, 142px); margin-inline: auto; }
 .guide-steps summary:focus-visible { outline-offset: -4px; }
 .guide-steps summary::-webkit-details-marker { display: none; }
 .guide-steps summary svg { width: 18px; height: 18px; color: var(--muted); transition: transform var(--ui-time) var(--ease-out); }
 .guide-steps details[open] summary svg { transform: rotate(45deg); }
 .guide-steps details p { padding: 0 22px 21px; max-width: 53ch; color: var(--muted); }
 
-.contact { background: var(--paper); }
+.contact { display: grid; align-items: center; min-height: 62svh; background: var(--white); }
 .enquiry { display: grid; gap: 18px; padding: clamp(17px, 3vw, 29px); }
 .form-field { display: grid; gap: 7px; }
 .enquiry label { display: flex; align-items: baseline; gap: 8px; font-size: .9rem; font-weight: 500; }
 .enquiry label span { color: var(--muted); font-size: .8rem; font-weight: 400; }
-.enquiry select, .enquiry textarea { width: 100%; min-height: 45px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 1rem; }
+.enquiry select, .enquiry textarea { width: 100%; min-height: 45px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font-size: 1rem; }
 .enquiry textarea { resize: vertical; }
 .enquiry textarea::placeholder { color: var(--muted); }
 .enquiry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -398,11 +426,61 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   .text-link:hover svg { transform: translateX(3px); }
   .back-to-top:hover svg { transform: translateY(-2px); }
   .catalog-index a:hover { background: var(--paper); }
+  .tour-nav a:not([aria-current]):hover { background: var(--paper); color: var(--ink); }
   .catalog-details summary:hover { background: var(--stone); }
   .collection-contents a:hover { color: var(--accent); }
   .footer a:not(.wordmark):hover { color: var(--ink); }
-  .guide-steps summary:hover { background: var(--paper); }
+  .guide-steps summary:hover { background: var(--stone); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title-main, .hero-signature, .hero-copy { animation: tour-opening 500ms var(--ease-out) both; }
+  .hero-signature { animation-delay: 75ms; }
+  .hero-copy { animation-delay: 125ms; }
+  .guide-steps details[open] p { animation: tour-note-in var(--ui-time) var(--ease-out) both; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tour-visual {
+      animation: tour-visual-in auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 92%;
+    }
+    .about-photo { view-timeline-name: --studio-photo; }
+    .about-photo img {
+      animation: tour-photo-in auto linear both;
+      animation-timeline: --studio-photo;
+      animation-range: entry 0% cover 52%;
+    }
+    .tour-nav::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 2px;
+      background: var(--accent);
+      pointer-events: none;
+      transform-origin: left;
+      animation: tour-progress auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes tour-opening {
+  from { opacity: .72; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tour-note-in { from { opacity: .55; } to { opacity: 1; } }
+@keyframes tour-visual-in {
+  from { opacity: .64; transform: translateY(22px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tour-photo-in {
+  from { transform: translateY(2%) scale(1.09); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes tour-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 1024px) {
   .container { width: calc(100% - 70px); }
@@ -417,7 +495,7 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
     width: calc(100% - 36px);
     height: auto;
     display: grid;
-    grid-template-areas: "origin" "headline" "copy" "showcase" "orbit" "scents";
+    grid-template-areas: "origin" "headline" "copy" "showcase" "orbit" "scents" "tour";
     grid-template-columns: minmax(0, 1fr);
     padding-block: 33px 27px;
   }
@@ -443,7 +521,8 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   .scent-card-photo { inset: 5px auto 5px 11px; align-items: center; }
   .scent-card-photo .packshot { width: 24px; }
   .scent-card-name { font-size: .8rem; }
-  .scent-arrows, .hero-discover { display: none; }
+  .scent-arrows { display: none; }
+  .hero-discover { position: static; grid-area: tour; justify-self: start; margin-top: 17px; }
   .orbit-controls { position: static; grid-area: orbit; translate: none; justify-content: center; margin: -8px 0 18px; }
 }
 @media (max-width: 720px) {
@@ -477,6 +556,9 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   .main-nav a, .main-nav a[href$="#contact"] { display: flex; min-height: 44px; padding-inline: 13px; border-radius: 11px; }
 
   .catalog-index { top: 62px; }
+  .home-tour { --tour-nav-height: 48px; --tour-anchor-gap: 14px; }
+  .tour-nav { top: 62px; }
+  .tour-nav a { font-size: .83rem; }
   .catalog-cover { grid-template-columns: 1fr; gap: 12px; }
   .catalog-cover-copy { padding: 0; }
   .catalog-cover h1 { font-size: clamp(3.25rem, 11.8vw, 5.7rem); }
@@ -488,6 +570,8 @@ button, a, summary, select, textarea { -webkit-tap-highlight-color: transparent;
   .catalog-identity { min-height: auto; }
   .catalog-bottle { min-height: 166px; }
   .collection-spread, .about-grid, .guide-grid, .contact-grid { grid-template-columns: 1fr; }
+  .home-tour .home-collection-art { aspect-ratio: 1.65; }
+  .home-tour .home-collection-art .packshot { width: 19%; }
   .about-grid { gap: 24px; }
   .about-photo { aspect-ratio: 1.39; }
   .guide-grid, .contact-grid { gap: 24px; }

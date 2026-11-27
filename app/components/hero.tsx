@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { featuredPerfumes as perfumes } from "../featured-perfumes";
-import { Crescent } from "./brand";
 import { Icon } from "./ui-icon";
 import { Packshot } from "./packshot";
 import type { createBottleScene } from "./bottle-scene";
@@ -186,8 +185,8 @@ export function Hero() {
         </div>
 
         <a className="hero-discover" href="#perfumes">
-          <span className="discover-icon"><Crescent /></span>
-          <span><small>Est. 2024</small>Discover the collection</span>
+          <span className="discover-icon"><Icon name="down" /></span>
+          <span>Start the tour</span>
         </a>
 
         <div className="orbit-controls" data-ready={ready} role="group" aria-label="Bottle view">

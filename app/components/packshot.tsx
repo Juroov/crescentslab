@@ -15,7 +15,7 @@ export function Packshot({ perfume, eager = false, decorative = false }: {
         loading={eager ? "eager" : "lazy"} unoptimized />
       <span className="packshot-liquid" aria-hidden="true" />
       <span className="packshot-label" aria-hidden="true">
-        <span className="packshot-notes"><Crescent />{perfume.notes.join(" · ")}</span>
+        <span className="packshot-notes"><Crescent /><span>{perfume.notes.join(" · ")}</span></span>
         <span className="packshot-title">
           <span className="packshot-type">Inspired by</span>
           <span className="packshot-scent">{perfume.name}</span>

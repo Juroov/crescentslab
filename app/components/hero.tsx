@@ -8,6 +8,7 @@ import { featuredPerfumes as perfumes, notePositions } from "../featured-perfume
 import { Icon } from "./ui-icon";
 import { Packshot } from "./packshot";
 import { ScentTrace } from "./scent-trace";
+import { MotionWords } from "./text-motion";
 import type { createBottleScene } from "./bottle-scene";
 
 type Drag = { x: number; y: number; time: number; pointer: number; yawSpeed: number; pitchSpeed: number };
@@ -27,19 +28,55 @@ export function Hero() {
     const element = host.current;
     if (!element) return;
     let alive = true;
+    let inView = false;
+    let loading = false;
+    let deferred: number | undefined;
     let instance: ReturnType<typeof createBottleScene> | undefined;
+    const supportsIdle = typeof window.requestIdleCallback === "function";
     const fallback = () => { if (alive) setReady(false); };
     const restore = () => { if (alive && instance) setReady(true); };
+
+    const cancelDeferred = () => {
+      if (deferred === undefined) return;
+      if (supportsIdle) window.cancelIdleCallback(deferred);
+      else window.clearTimeout(deferred);
+      deferred = undefined;
+    };
+    const initialize = () => {
+      deferred = undefined;
+      if (!alive || !inView) return;
+      loading = true;
+      void import("./bottle-scene").then(({ createBottleScene: create }) => {
+        loading = false;
+        if (!alive || !inView) return;
+        instance = create(element, perfumes[0]);
+        controller.current = instance;
+        setReady(true);
+        visibility.disconnect();
+      }).catch(() => {
+        visibility.disconnect();
+        fallback();
+      });
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= .12;
+      if (!inView) {
+        cancelDeferred();
+        return;
+      }
+      if (loading || instance || deferred !== undefined) return;
+      deferred = supportsIdle
+        ? window.requestIdleCallback(initialize, { timeout: 500 })
+        : window.setTimeout(initialize, 0);
+    }, { threshold: .12 });
+
     element.addEventListener("webglcontextlost", fallback, true);
     element.addEventListener("webglcontextrestored", restore, true);
-    void import("./bottle-scene").then(({ createBottleScene: create }) => {
-      if (!alive) return;
-      instance = create(element, perfumes[0]);
-      controller.current = instance;
-      setReady(true);
-    }).catch(fallback);
+    visibility.observe(element);
     return () => {
       alive = false;
+      visibility.disconnect();
+      cancelDeferred();
       element.removeEventListener("webglcontextlost", fallback, true);
       element.removeEventListener("webglcontextrestored", restore, true);
       instance?.dispose();
@@ -112,9 +149,9 @@ export function Hero() {
         moveIngredients((event.clientX - bounds.left) / bounds.width * 2 - 1, (event.clientY - bounds.top) / bounds.height * 2 - 1);
       }} onPointerLeave={() => moveIngredients(0, 0)}>
       <div className="hero-inner">
-        <h1 className="hero-title" id="hero-title" aria-label="Create scents with love.">
-          <span className="hero-title-main">Create<br />{" "}scents</span>
-          <em className="hero-signature">with<br />{" "}love<span>.</span></em>
+        <h1 className="hero-title" id="hero-title" aria-label="Create scents with love." data-text-motion="entrance">
+          <span className="hero-title-main"><MotionWords text="Create" /><br />{" "}<MotionWords text="scents" start={1} /></span>
+          <em className="hero-signature"><MotionWords text="with" start={2} /><br />{" "}<MotionWords text="love." start={3} /></em>
         </h1>
         <div className="hero-copy">
           <p className="hero-description">Small-batch eau de parfum, blended with the care of a lab and the warmth of a gift.</p>
@@ -141,17 +178,17 @@ export function Hero() {
         <div className="ingredient-field" aria-hidden="true">
           {notePositions.map((position, positionIndex) => (
             <div className={`ingredient ingredient--${position}`} key={position}>
-              <div className="ingredient-drift">
+              <figure className="ingredient-drift">
                 {perfumes.map(({ id, ingredients }) => {
                   const artwork = ingredients[positionIndex];
                   return (
-                    <figure key={id} className="ingredient-art" data-active={id === perfume.id}>
+                    <div key={id} className="ingredient-art" data-active={id === perfume.id}>
                       <Image src={artwork.src} alt="" width={512} height={512} loading="eager" unoptimized />
-                      <figcaption>{artwork.note}</figcaption>
-                    </figure>
+                    </div>
                   );
                 })}
-              </div>
+                <figcaption className="ingredient-caption">{perfume.ingredients[positionIndex].note}</figcaption>
+              </figure>
             </div>
           ))}
         </div>

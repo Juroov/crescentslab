@@ -22,6 +22,23 @@ export function HeaderNav() {
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    let frame = 0;
+    const enableSmoothAnchors = () => {
+      // Let the browser restore the initial fragment or history position first.
+      frame = requestAnimationFrame(() => {
+        document.documentElement.setAttribute("data-scroll-ready", "");
+      });
+    };
+    if (document.readyState === "complete") enableSmoothAnchors();
+    else window.addEventListener("load", enableSmoothAnchors, { once: true });
+    return () => {
+      window.removeEventListener("load", enableSmoothAnchors);
+      cancelAnimationFrame(frame);
+      document.documentElement.removeAttribute("data-scroll-ready");
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     function dismiss(event: PointerEvent) {
       if (event.target instanceof Node && !navigation.current?.contains(event.target)) setOpen(false);

@@ -233,6 +233,9 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   let renderUntil = 0;
   let previous = performance.now();
   let lastRender = 0;
+  let renderWidth = 0;
+  let renderHeight = 0;
+  let renderScale = 0;
 
   function render(now: number) {
     liquid.setView(camera);
@@ -274,12 +277,17 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   }
 
   function resize() {
+    if (!active) return;
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
     // Supersample the large desktop bottle while bounding both render passes.
     const preferredScale = Math.max(devicePixelRatio, matchMedia("(pointer: fine)").matches ? 1.5 : 1);
     const pixelBudget = 1_800_000;
     const rasterScale = Math.min(preferredScale, 2, Math.sqrt(pixelBudget / (width * height)));
+    if (width === renderWidth && height === renderHeight && rasterScale === renderScale) return;
+    renderWidth = width;
+    renderHeight = height;
+    renderScale = rasterScale;
     renderer.setDrawingBufferSize(width, height, rasterScale);
     camera.aspect = width / height;
     camera.position.z = Math.max(7.65, 4.62 / camera.aspect);
@@ -293,8 +301,13 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
   observer.observe(host);
   const visibility = new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
-    previous = performance.now();
-    if (active) liquid.update(bottle.quaternion, 0, true);
+    if (!active) {
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = 0;
+      return;
+    }
+    resize();
+    liquid.update(bottle.quaternion, 0, true);
     start();
   });
   visibility.observe(host);
@@ -344,7 +357,7 @@ export function createBottleScene(host: HTMLElement, initial: Perfume) {
       backdropTint.set(backdropColors[perfume.tone]);
       label.draw(perfume);
       liquid.update(bottle.quaternion, 0, true);
-      render(performance.now());
+      if (active) render(performance.now());
     },
     dispose() {
       active = false;

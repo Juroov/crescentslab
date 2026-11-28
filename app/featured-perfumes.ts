@@ -1,4 +1,4 @@
-import { acquaDiGio, delinaExclusif, leMaleElixir, type CatalogPerfume } from "./perfume-catalog";
+import { acquaDiGio, delinaExclusif, leMaleElixir, perfumeNoteStages, type CatalogPerfume } from "./perfume-catalog";
 
 export const bottleVolume = "50ml";
 
@@ -66,3 +66,11 @@ export const featuredPerfumes = [
     distant: "Pear", left: "Lychee", right: "Rose", lower: "Vanilla",
   }),
 ];
+
+export function bottleLabel({ id, name, notes }: CatalogPerfume) {
+  return featuredPerfumes.find((perfume) => perfume.id === id) ?? {
+    name,
+    notes: perfumeNoteStages.map((stage) => notes[stage.id].split(", ", 1)[0]),
+    size: bottleVolume,
+  };
+}

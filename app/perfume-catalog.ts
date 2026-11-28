@@ -1,5 +1,11 @@
 type NotePyramid = Readonly<Record<"top" | "heart" | "base", string>>;
 
+export const perfumeNoteStages = [
+  { id: "top", label: "Top notes" },
+  { id: "heart", label: "Middle notes" },
+  { id: "base", label: "Base notes" },
+] as const;
+
 export type CatalogPerfume = {
   id: string;
   name: string;

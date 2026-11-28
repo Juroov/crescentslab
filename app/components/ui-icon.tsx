@@ -5,6 +5,8 @@ const paths = {
   down: "M12 5v14m-5.5-5.5L12 19l5.5-5.5",
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
+  pause: "M9 6v12m6-12v12",
+  play: "m9 5 10 7-10 7Z",
   menu: "M5 8.5h14m-14 7h14",
   close: "m6 6 12 12M18 6 6 18",
   plus: "M5 12h14",

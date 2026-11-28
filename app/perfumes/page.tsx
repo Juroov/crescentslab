@@ -3,8 +3,9 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Packshot } from "../components/packshot";
 import { ScentTrace } from "../components/scent-trace";
+import { MotionWords, ScrollHeading } from "../components/text-motion";
 import { Icon } from "../components/ui-icon";
-import { catalogChapters, perfumeCount } from "../perfume-catalog";
+import { catalogChapters, perfumeCount, perfumeNoteStages } from "../perfume-catalog";
 import { bottleVolume, featuredPerfumes } from "../featured-perfumes";
 
 export const metadata: Metadata = {
@@ -12,18 +13,14 @@ export const metadata: Metadata = {
   description: "Browse the Crescents Lab collection and compare the top, heart, and base notes of each scent.",
 };
 
-const noteStages = [
-  { id: "top", label: "Top notes" },
-  { id: "heart", label: "Middle notes" },
-  { id: "base", label: "Base notes" },
-] as const;
-
 export default function PerfumeCatalog() {
   return (
     <main className="catalog" id="main-content">
       <header className="container catalog-cover">
         <div className="catalog-cover-copy">
-          <h1>The perfume<br />collection.</h1>
+          <h1 data-text-motion="entrance">
+            <MotionWords text="The perfume" /><br />{" "}<MotionWords text="collection." start={2} />
+          </h1>
           <p>{perfumeCount} fragrances to explore</p>
         </div>
         <div className="catalog-cover-image">
@@ -45,15 +42,15 @@ export default function PerfumeCatalog() {
         {catalogChapters.map(({ id, title, perfumes }) => (
           <section className="catalog-chapter" key={id} id={id} aria-labelledby={`${id}-title`}>
             <div className="catalog-chapter-heading">
-              <h2 id={`${id}-title`}>{title}</h2>
+              <ScrollHeading id={`${id}-title`}><MotionWords text={title} /></ScrollHeading>
             </div>
             <ul className="catalog-list" role="list">
               {perfumes.map(({ id, name, house, notes }) => {
-                const labelNotes = noteStages.map((stage) => notes[stage.id].split(", ", 1)[0]);
+                const labelNotes = perfumeNoteStages.map((stage) => notes[stage.id].split(", ", 1)[0]);
                 const art = { "--note-art": `url(/images/notes/${id}.webp)` } as CSSProperties;
 
                 return (
-                  <li className="catalog-card" key={id}>
+                  <li className="catalog-card" key={id} id={id}>
                     <div className="catalog-identity">
                       <h3>{name}</h3>
                       <p>Inspired by {house}</p>
@@ -63,7 +60,7 @@ export default function PerfumeCatalog() {
                         <Packshot perfume={{ name, notes: labelNotes, size: bottleVolume }} decorative />
                       </div>
                       <div className="catalog-note-art" style={art} aria-hidden="true">
-                        {noteStages.map(({ id, label }) => (
+                        {perfumeNoteStages.map(({ id, label }) => (
                           <div key={id} className={`catalog-note-preview catalog-note-preview--${id}`}>
                             <span>{label}</span><span className="catalog-ingredients" />
                           </div>
@@ -73,7 +70,7 @@ export default function PerfumeCatalog() {
                     <details className="catalog-details">
                       <summary aria-label={`Scent notes for ${name}`}>Scent notes <Icon name="plus" /></summary>
                       <dl className="catalog-notes">
-                        {noteStages.map(({ id, label }) => (
+                        {perfumeNoteStages.map(({ id, label }) => (
                           <div key={id}>
                             <dt>{label}</dt>
                             <dd>{notes[id]}</dd>
@@ -91,7 +88,7 @@ export default function PerfumeCatalog() {
 
       <section className="catalog-end" aria-labelledby="catalog-end-title">
         <div className="container catalog-end-inner">
-          <h2 id="catalog-end-title">Have a scent in mind?</h2>
+          <ScrollHeading id="catalog-end-title"><MotionWords text="Have a scent in mind?" /></ScrollHeading>
           <Link className="button button--primary" href="/#contact">Ask about a perfume <Icon name="arrow" /></Link>
         </div>
       </section>

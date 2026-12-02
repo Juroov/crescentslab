@@ -3,11 +3,10 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Packshot } from "../components/packshot";
 import { PerfumeAccords } from "../components/perfume-accords";
-import { ScentTrace } from "../components/scent-trace";
 import { MotionWords, ScrollHeading } from "../components/text-motion";
 import { Icon } from "../components/ui-icon";
 import { catalogChapters, perfumeCount, perfumeNoteStages } from "../perfume-catalog";
-import { bottleLabel, featuredPerfumes } from "../featured-perfumes";
+import { bottleLabel } from "../featured-perfumes";
 
 export const metadata: Metadata = {
   title: "The Perfume Collection | Crescents Lab",
@@ -18,23 +17,20 @@ export default function PerfumeCatalog() {
   return (
     <main className="catalog" id="main-content">
       <header className="container catalog-cover">
-        <div className="catalog-cover-copy">
-          <h1 data-text-motion="entrance">
-            <MotionWords text="The perfume" /><br />{" "}<MotionWords text="collection." start={2} />
-          </h1>
-          <p>{perfumeCount} fragrances to explore</p>
-        </div>
-        <div className="catalog-cover-image">
-          <ScentTrace />
-          <Packshot perfume={featuredPerfumes[1]} eager decorative />
-          <Packshot perfume={featuredPerfumes[0]} eager decorative />
-        </div>
+        <h1 data-text-motion="entrance"><MotionWords text="The perfume collection." /></h1>
+        <p>{perfumeCount} fragrances to explore</p>
       </header>
 
       <nav className="catalog-index" aria-label="Collection chapters">
         <div className="container catalog-index-inner">
           {catalogChapters.map(({ id, title, perfumes }) => (
-            <a key={id} href={`#${id}`}>{title}<span aria-hidden="true">{perfumes.length}</span></a>
+            <a key={id} href={`#${id}`}>
+              {title}<span aria-hidden="true">{perfumes.length}</span>
+              <svg className="catalog-chapter-trace" viewBox="0 0 80 12" aria-hidden="true" focusable="false">
+                <path d="M1 6h32m14 0h32" fill="none" stroke="currentColor" strokeLinecap="round" />
+                <path d="M40 1 41.5 4.5 45 6 41.5 7.5 40 11 38.5 7.5 35 6 38.5 4.5Z" fill="currentColor" />
+              </svg>
+            </a>
           ))}
         </div>
       </nav>

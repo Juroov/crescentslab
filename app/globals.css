@@ -432,32 +432,15 @@ html:has(.perfume-showcase[open]) { overflow: hidden; scrollbar-gutter: stable; 
 
 .catalog { background: var(--white); }
 .catalog-cover {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
-  align-items: stretch;
-  gap: clamp(22px, 4vw, 56px);
-  padding-block: clamp(25px, 4vw, 58px);
+  padding-block: clamp(44px, 7vw, 96px);
+  text-align: center;
 }
-.catalog-cover-copy { align-self: center; }
-.catalog-cover-copy > p { margin-top: 17px; color: var(--muted); font-size: 1.02rem; }
-.catalog-cover h1 { font-size: clamp(3rem, 6.45vw, 6rem); line-height: .96; }
-.catalog-cover-image {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: clip;
-  isolation: isolate;
-  aspect-ratio: 1.92;
-  background: radial-gradient(ellipse at 52% 44%, #5d554b, #32312b 59%, #22211d 98%);
-  border-radius: var(--radius);
-}
-.catalog-cover-image .scent-trace { color: #fff1d9; }
-.catalog-cover-image .packshot { grid-area: 1 / 1; width: 17%; filter: drop-shadow(13px 17px 15px #11110e94); }
-.catalog-cover-image .packshot:first-of-type { transform: translateX(55%) rotate(20deg) scale(.94); }
-.catalog-cover-image .packshot:last-child { transform: translateX(-57%) rotate(-13deg); }
+.catalog-cover > p { margin-top: clamp(12px, 2vw, 22px); color: var(--muted); font-size: 1.02rem; }
+.catalog-cover h1 { font-size: clamp(2.7rem, 7.2vw, 6rem); line-height: .96; text-wrap: balance; }
 .catalog-index { position: sticky; z-index: 8; top: var(--site-header-height); background: var(--white); border-block: 1px solid var(--line); }
 .catalog-index-inner { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .catalog-index a {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -470,6 +453,20 @@ html:has(.perfume-showcase[open]) { overflow: hidden; scrollbar-gutter: stable; 
 .catalog-index a + a { border-inline-start: 1px solid var(--line); }
 .catalog-index a:focus-visible { outline-offset: -4px; }
 .catalog-index a span { color: var(--muted); font: .8rem/1 var(--mono); }
+.catalog-chapter-trace {
+  position: absolute;
+  inset: auto 0 3px;
+  width: min(68%, 80px);
+  height: 10px;
+  margin-inline: auto;
+  color: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-time) var(--ease-out);
+}
+.catalog-index a:focus-visible .catalog-chapter-trace { opacity: .65; }
+.catalog-index a:active { background: var(--stone); }
+.catalog-index a:active .catalog-chapter-trace { opacity: 1; }
 .catalog-contents { padding-block: clamp(24px, 4vw, 54px) clamp(40px, 6vw, 90px); }
 .catalog-chapter, .catalog-card { scroll-margin-top: 58px; }
 .catalog-chapter + .catalog-chapter { margin-top: clamp(38px, 7vw, 92px); }
@@ -509,6 +506,7 @@ html:has(.perfume-showcase[open]) { overflow: hidden; scrollbar-gutter: stable; 
 .catalog-details summary::-webkit-details-marker { display: none; }
 .catalog-details summary:focus-visible { outline-offset: -4px; }
 .catalog-details summary svg { flex: none; width: 19px; height: 19px; color: var(--accent); }
+.catalog-details[open] summary { color: var(--accent); }
 .disclosure-stroke { transform-origin: center; transform-box: view-box; transition: transform var(--ui-time) var(--ease-out), opacity var(--ui-time) var(--ease-out); }
 details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
 .catalog-notes { display: grid; gap: 10px; padding: 0 clamp(13px, 2.2vw, 30px) 16px; margin: 0; font-family: var(--mono); }
@@ -570,7 +568,8 @@ details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
   .button--secondary:hover { background: var(--stone); color: var(--ink); }
   .button--primary:hover { background: #37342f; }
   .scent-card:hover, .scent-controls button:hover, .hero-discover:hover .discover-icon { background: var(--white); }
-  .catalog-index a:hover { background: var(--paper); }
+  .catalog-index a:hover:not(:active) { background: var(--paper); }
+  .catalog-index a:hover:not(:active) .catalog-chapter-trace { opacity: .65; }
   .catalog-details summary:hover { background: var(--paper); }
   .collection-tabs button:hover, .collection-product:hover h3 { color: var(--accent); }
   .collection-controls button:not([aria-disabled="true"]):hover { background: var(--white); }
@@ -608,7 +607,7 @@ details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
     animation: text-focus-in 780ms var(--ease-out) var(--text-delay) backwards;
   }
   .hero-signature { --text-lead: 84ms; }
-  .hero-copy, .catalog-cover-copy > p { animation: tour-opening 380ms var(--ease-out) 205ms both; }
+  .hero-copy, .catalog-cover > p { animation: tour-opening 380ms var(--ease-out) 205ms both; }
 
   [data-text-observed]:not([data-text-visible]) .text-motion-word {
     clip-path: inset(78% -.25em -.24em);
@@ -622,11 +621,16 @@ details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
     animation: text-scroll-in 650ms var(--ease-out) var(--text-delay) backwards;
   }
 
-  :is(.showcase, .catalog-cover-image) .scent-trace-line { stroke-dasharray: 1 1; animation: trace-in 720ms var(--ease-out) both; }
-  :is(.showcase, .catalog-cover-image) .scent-trace-line--echo { animation-delay: 120ms; }
-  :is(.showcase, .catalog-cover-image) .scent-trace-star { animation: tour-note-in 300ms 270ms var(--ease-out) both; }
+  .showcase .scent-trace-line { stroke-dasharray: 1 1; animation: trace-in 720ms var(--ease-out) both; }
+  .showcase .scent-trace-line--echo { animation-delay: 120ms; }
+  .showcase .scent-trace-star { animation: tour-note-in 300ms 270ms var(--ease-out) both; }
   .guide-steps details[open] p, .catalog-details[open] .catalog-notes { animation: tour-note-in var(--ui-time) var(--ease-out) both; }
   .wordmark:focus-visible .crescent-star { transform: rotate(32deg) scale(1.13); }
+
+  .catalog-chapter-trace { transform: scaleX(.86); transition: transform var(--ui-time) var(--ease-out), opacity var(--ui-time) var(--ease-out); }
+  .catalog-index a:active .catalog-chapter-trace { transform: scaleX(1); }
+  .catalog-details summary svg { transition: transform var(--ui-time) var(--ease-out); }
+  .catalog-details summary:active svg, .catalog-end .button:active svg { transform: scale(.9); }
 
   .collection-track { scroll-behavior: smooth; }
   .collection-track[data-observed] :is(.packshot, .collection-caption) {
@@ -666,6 +670,7 @@ details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
     .wordmark:hover .crescent-star { transform: rotate(32deg) scale(1.13); }
     .scent-card:hover .scent-card-photo .packshot { translate: 0 -3px; }
     .text-link:hover svg, .button:hover svg { transform: translateX(3px); }
+    .catalog-details summary:hover:not(:active) svg { transform: rotate(8deg); }
     .enquiry .button:hover svg { transform: none; }
     .back-to-top:hover svg { transform: translateY(-2px); }
     .hero-discover:hover svg { transform: translateY(2px); }
@@ -779,11 +784,6 @@ details[open] .disclosure-stroke { transform: scaleY(0); opacity: 0; }
   .main-nav a::after { inset-inline: 13px; }
   .main-nav a[aria-current] { background: var(--paper); }
 
-  .catalog-cover { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .catalog-cover h1 { font-size: clamp(3.25rem, 11.8vw, 5.7rem); }
-  .catalog-cover-copy > p { margin-top: 10px; }
-  .catalog-cover-image { aspect-ratio: 2.65; }
-  .catalog-cover-image .packshot { width: 13%; }
   .catalog-index a { min-height: 49px; font-size: .84rem; }
   .catalog-chapter, .catalog-card { scroll-margin-top: 51px; }
   .catalog-list { grid-template-columns: minmax(0, 1fr); }

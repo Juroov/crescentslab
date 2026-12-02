@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Packshot } from "../components/packshot";
+import { PerfumeAccords } from "../components/perfume-accords";
 import { ScentTrace } from "../components/scent-trace";
 import { MotionWords, ScrollHeading } from "../components/text-motion";
 import { Icon } from "../components/ui-icon";
 import { catalogChapters, perfumeCount, perfumeNoteStages } from "../perfume-catalog";
-import { bottleVolume, featuredPerfumes } from "../featured-perfumes";
+import { bottleLabel, featuredPerfumes } from "../featured-perfumes";
 
 export const metadata: Metadata = {
   title: "The Perfume Collection | Crescents Lab",
-  description: "Browse the Crescents Lab collection and compare the top, heart, and base notes of each scent.",
+  description: "Browse the Crescents Lab collection and compare the main accords and notes of each scent.",
 };
 
 export default function PerfumeCatalog() {
@@ -45,9 +46,9 @@ export default function PerfumeCatalog() {
               <ScrollHeading id={`${id}-title`}><MotionWords text={title} /></ScrollHeading>
             </div>
             <ul className="catalog-list" role="list">
-              {perfumes.map(({ id, name, house, notes }) => {
-                const labelNotes = perfumeNoteStages.map((stage) => notes[stage.id].split(", ", 1)[0]);
-                const art = { "--note-art": `url(/images/notes/${id}.webp)` } as CSSProperties;
+              {perfumes.map((perfume) => {
+                const { id, name, house, notes, accords, noteArtwork } = perfume;
+                const art = noteArtwork ? { "--note-art": `url(${noteArtwork})` } as CSSProperties : undefined;
 
                 return (
                   <li className="catalog-card" key={id} id={id}>
@@ -57,23 +58,17 @@ export default function PerfumeCatalog() {
                     </div>
                     <div className="catalog-visual">
                       <div className="catalog-bottle">
-                        <Packshot perfume={{ name, notes: labelNotes, size: bottleVolume }} decorative />
+                        <Packshot perfume={bottleLabel(perfume)} decorative />
                       </div>
-                      <div className="catalog-note-art" style={art} aria-hidden="true">
-                        {perfumeNoteStages.map(({ id, label }) => (
-                          <div key={id} className={`catalog-note-preview catalog-note-preview--${id}`}>
-                            <span>{label}</span><span className="catalog-ingredients" />
-                          </div>
-                        ))}
-                      </div>
+                      <PerfumeAccords accords={accords} />
                     </div>
                     <details className="catalog-details">
                       <summary aria-label={`Scent notes for ${name}`}>Scent notes <Icon name="plus" /></summary>
-                      <dl className="catalog-notes">
+                      <dl className="catalog-notes" style={art}>
                         {perfumeNoteStages.map(({ id, label }) => (
-                          <div key={id}>
+                          <div key={id} className={`catalog-note-preview--${id}`}>
                             <dt>{label}</dt>
-                            <dd>{notes[id]}</dd>
+                            <dd>{notes[id]}{noteArtwork && <span className="catalog-ingredients" aria-hidden="true" />}</dd>
                           </div>
                         ))}
                       </dl>

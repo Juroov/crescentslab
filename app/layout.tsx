@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/perfumes">Perfumes</Link>
               <Link href="/#about">About</Link>
               <Link href="/#guide">Fragrance guide</Link>
-              <Link href="/#contact">Contact</Link>
+              <Link href="/#contact">Inquiries</Link>
             </nav>
             <a className="back-to-top" href="#top">Back to top <Icon name="up" /></a>
           </div>

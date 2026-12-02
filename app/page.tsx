@@ -32,7 +32,6 @@ export default function Home() {
             <em><MotionWords text="The warmth of a gift." start={5} /></em>
           </ScrollHeading>
           <p>Since 2024, Crescents Lab has blended small-batch eau de parfum with the care that goes into choosing a gift.</p>
-          <p className="about-founder"><strong>Kurt Kobe Cabigao</strong><span>Founder and CEO</span></p>
           <a className="text-link" href="#guide">Get to know the notes <Icon name="arrow" /></a>
         </div>
       </section>
@@ -59,17 +58,12 @@ export default function Home() {
       <section className="contact section" id="contact" aria-labelledby="contact-title">
         <div className="container contact-grid">
           <div className="contact-copy">
-          <ScrollHeading id="contact-title"><MotionWords text="Perfume enquiries." /></ScrollHeading>
+            <ScrollHeading id="contact-title"><MotionWords text="Inquiries" /></ScrollHeading>
             <p>Ask about a perfume, availability, or choosing a gift.</p>
-            <ul className="contact-links" aria-label="Facebook contacts">
+            <ul className="contact-links" aria-label="Business inquiries">
               <li>
                 <a href="https://www.facebook.com/crescentslabph" target="_blank" rel="noopener noreferrer">
                   <span>Crescents Lab <small>Facebook</small></span><Icon name="external" />
-                </a>
-              </li>
-              <li>
-                <a href="https://www.facebook.com/Cabigao.kobe" target="_blank" rel="noopener noreferrer">
-                  <span>Kurt Kobe Cabigao <small>Facebook</small></span><Icon name="external" />
                 </a>
               </li>
             </ul>

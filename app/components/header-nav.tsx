@@ -11,7 +11,7 @@ const sections = [
   { label: "Perfumes", href: "/perfumes", section: "perfumes" },
   { label: "About", href: "/#about", section: "about" },
   { label: "Fragrance guide", href: "/#guide", section: "guide" },
-  { label: "Contact", href: "/#contact", section: "contact" },
+  { label: "Inquiries", href: "/#contact", section: "contact" },
 ];
 
 export function HeaderNav() {
@@ -72,7 +72,7 @@ export function HeaderNav() {
           })}
         </nav>
       </div>
-      <Link className="button button--secondary header-cta" href="/#contact" aria-current={isHome && current === "contact" ? "location" : undefined}>Contact <Icon name="arrow" /></Link>
+      <Link className="button button--secondary header-cta" href="/#contact" aria-current={isHome && current === "contact" ? "location" : undefined}>Inquiries <Icon name="arrow" /></Link>
     </>
   );
 }

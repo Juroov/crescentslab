@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { bottleLabel } from "../featured-perfumes";
 import { perfumeNoteStages, type CatalogPerfume } from "../perfume-catalog";
 import { Packshot } from "./packshot";
+import { PerfumeAccords } from "./perfume-accords";
 import { ScentTrace } from "./scent-trace";
 import { Icon } from "./ui-icon";
 
@@ -17,7 +18,8 @@ export function PerfumeShowcase({ perfume, open, onClose, onBrowse }: {
   const title = useRef<HTMLHeadingElement>(null);
   const titleAnimation = useRef<Animation | null>(null);
   const titleId = useId();
-  const art = { "--note-art": `url(/images/notes/${perfume.id}.webp)` } as CSSProperties;
+  const { noteArtwork } = perfume;
+  const art = noteArtwork ? { "--note-art": `url(${noteArtwork})` } as CSSProperties : undefined;
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -67,6 +69,7 @@ export function PerfumeShowcase({ perfume, open, onClose, onBrowse }: {
           <header className="perfume-showcase-heading" aria-live="polite">
             <h2 id={titleId} ref={title}>{perfume.name}</h2>
             <p>Inspired by {perfume.house}</p>
+            <PerfumeAccords accords={perfume.accords} />
           </header>
           <div className="perfume-showcase-art">
             <ScentTrace />
@@ -76,7 +79,7 @@ export function PerfumeShowcase({ perfume, open, onClose, onBrowse }: {
             {perfumeNoteStages.map(({ id, label }) => (
               <div className={`catalog-note-preview--${id}`} key={id}>
                 <dt>{label}</dt>
-                <dd><span>{perfume.notes[id]}</span><span className="catalog-ingredients" aria-hidden="true" /></dd>
+                <dd><span>{perfume.notes[id]}</span>{noteArtwork && <span className="catalog-ingredients" aria-hidden="true" />}</dd>
               </div>
             ))}
           </dl>

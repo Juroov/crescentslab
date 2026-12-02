@@ -27,11 +27,11 @@ export function Enquiry({ chapters }: { chapters: EnquiryChapter[] }) {
       await navigator.clipboard.writeText(text);
       setDraft("");
       setCopied(true);
-      setStatus("Paste your enquiry into a message to share it.");
+      setStatus("Paste your inquiry into a message to share it.");
     } catch {
       setCopied(false);
       setDraft(text);
-      setStatus("Select and copy your enquiry below.");
+      setStatus("Select and copy your inquiry below.");
     }
   }
 
@@ -40,7 +40,7 @@ export function Enquiry({ chapters }: { chapters: EnquiryChapter[] }) {
       <div className="form-field">
         <label htmlFor="enquiry-scent">Perfume</label>
         <select id="enquiry-scent" value={scent} onChange={(event) => { setScent(event.target.value); clearFeedback(); }}>
-          <option value="">General enquiry</option>
+          <option value="">General inquiry</option>
           {chapters.map((chapter) => (
             <optgroup key={chapter.id} label={chapter.title}>
               {chapter.perfumes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
@@ -53,10 +53,10 @@ export function Enquiry({ chapters }: { chapters: EnquiryChapter[] }) {
         <textarea id="enquiry-message" rows={4} value={message} onChange={(event) => { setMessage(event.target.value); clearFeedback(); }} placeholder="How can we help?" />
       </div>
       <div className="enquiry-actions">
-        <button className="button button--primary" type="submit"><Icon name={copied ? "check" : "copy"} />{copied ? "Copied" : "Copy enquiry"}</button>
+        <button className="button button--primary" type="submit"><Icon name={copied ? "check" : "copy"} />{copied ? "Copied" : "Copy inquiry"}</button>
         <p className="enquiry-status" role="status">{status}</p>
       </div>
-      {draft && <textarea className="enquiry-draft" readOnly value={draft} aria-label="Enquiry to copy" onFocus={(event) => event.currentTarget.select()} />}
+      {draft && <textarea className="enquiry-draft" readOnly value={draft} aria-label="Inquiry to copy" onFocus={(event) => event.currentTarget.select()} />}
     </form>
   );
 }
